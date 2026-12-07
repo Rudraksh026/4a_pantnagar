@@ -1,9 +1,9 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, useEffect } from "react";
 import Header from "./components/layout/Header";
 import Footer from "./components/layout/Footer";
-import DemoDialog from "./components/shared/DemoDialog";
+import AuthDialog from "./components/shared/AuthDialog";
 import AlumniSection from "./components/sections/AlumniSection";
 import EventsSection from "./components/sections/EventsSection";
 import GallerySection from "./components/sections/GallerySection";
@@ -16,6 +16,16 @@ import UniversitySection from "./components/sections/UniversitySection";
 export default function Home() {
   const registrationDialog = useRef(null);
   const loginDialog = useRef(null);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("login") === "1") {
+      loginDialog.current?.open();
+      const url = new URL(window.location);
+      url.searchParams.delete("login");
+      window.history.replaceState({}, "", url);
+    }
+  }, []);
 
   function openRegistration() {
     registrationDialog.current?.open();
@@ -39,8 +49,8 @@ export default function Home() {
         <AlumniSection />
       </main>
       <Footer />
-      <DemoDialog ref={registrationDialog} type="reg" />
-      <DemoDialog ref={loginDialog} type="log" />
+      <AuthDialog ref={registrationDialog} type="reg" />
+      <AuthDialog ref={loginDialog} type="log" />
     </>
   );
 }

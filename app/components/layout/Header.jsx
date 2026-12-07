@@ -1,9 +1,52 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 
 export default function Header({ onRegister, onLogin }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    async function checkAuth() {
+      try {
+        const res = await fetch("/api/auth/me", { credentials: "include" });
+        const data = await res.json();
+        setUser(data.user);
+      } catch {
+        setUser(null);
+      } finally {
+        setLoading(false);
+      }
+    }
+    checkAuth();
+  }, []);
+
+  async function handleLogout() {
+    try {
+      await fetch("/api/auth/logout", { method: "POST", credentials: "include" });
+      setUser(null);
+    } catch {
+      // ignore
+    }
+  }
+
+  if (loading) {
+    return (
+      <>
+        <a className="skip" href="#main">Skip to content</a>
+        <header>
+          <div className="wrap">
+            <nav aria-label="Main">
+              <a className="logo" href="#home" aria-label="4A Pantnagar home">
+                4A Pantnagar<small>Alumni Alma Mater Advancement Association</small>
+              </a>
+            </nav>
+          </div>
+        </header>
+      </>
+    );
+  }
 
   return (
     <>
@@ -29,8 +72,28 @@ export default function Header({ onRegister, onLogin }) {
               <li><a href="#alumni">Alumni</a></li>
               <li><a href="#events">Events</a></li>
               <li><a href="#gallery">Gallery</a></li>
-              <li><button type="button" className="reg" onClick={onRegister}>Register</button></li>
-              <li><button type="button" onClick={onLogin}>Login</button></li>
+              {user ? (
+                <>
+                  <li>
+                    <a
+                      className="reg"
+                      href={user.role === "admin" ? "/admin" : "/dashboard"}
+                    >
+                      Dashboard
+                    </a>
+                  </li>
+                  <li>
+                    <button type="button" onClick={handleLogout}>
+                      Logout
+                    </button>
+                  </li>
+                </>
+              ) : (
+                <>
+                  <li><button type="button" className="reg" onClick={onRegister}>Register</button></li>
+                  <li><button type="button" onClick={onLogin}>Login</button></li>
+                </>
+              )}
             </ul>
           </nav>
         </div>
