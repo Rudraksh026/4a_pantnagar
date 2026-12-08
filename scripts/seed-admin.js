@@ -1,3 +1,15 @@
+// Load environment variables from .env.local
+import { readFileSync } from "fs";
+try {
+  const envContent = readFileSync(".env.local", "utf-8");
+  for (const line of envContent.split("\n")) {
+    const [key, ...valueParts] = line.split("=");
+    if (key && !key.startsWith("#")) {
+      process.env[key.trim()] = valueParts.join("=").trim();
+    }
+  }
+} catch {}
+
 import { connectDB } from "../lib/db.js";
 import { env } from "../lib/env.js";
 import { hashPassword } from "../lib/auth.js";

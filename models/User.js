@@ -37,5 +37,6 @@ const userSchema = new mongoose.Schema(
 
 userSchema.index({ status: 1 });
 userSchema.index({ membershipType: 1 });
+userSchema.index({ lifeMemberId: 1 }, { unique: true, sparse: true });
 
 export const User = mongoose.models.User || mongoose.model("User", userSchema);

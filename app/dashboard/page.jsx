@@ -48,7 +48,9 @@ export default function AlumniDashboard() {
     statusMessage = "Your registration is awaiting admin approval.";
     statusColor = "#e67e22";
   } else if (user.status === "rejected") {
-    statusMessage = "Your registration was not approved. Please contact the admin for details.";
+    statusMessage = user.rejectionReason
+      ? `Your registration was not approved. Reason: ${user.rejectionReason}`
+      : "Your registration was not approved. Please contact the admin for details.";
     statusColor = "#e74c3c";
   } else if (user.status === "approved") {
     statusMessage = "Welcome to your alumni dashboard!";

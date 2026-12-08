@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import Link from "next/link";
 
 export default function Header({ onRegister, onLogin }) {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -70,17 +71,18 @@ export default function Header({ onRegister, onLogin }) {
               <li><a href="#home">Home</a></li>
               <li><a href="#about">About 4A</a></li>
               <li><a href="#alumni">Alumni</a></li>
-              <li><a href="#events">Events</a></li>
+              <li><Link href="/events">Events</Link></li>
+              <li><Link href="/news">Newsroom</Link></li>
               <li><a href="#gallery">Gallery</a></li>
               {user ? (
                 <>
                   <li>
-                    <a
+                    <Link
                       className="reg"
                       href={user.role === "admin" ? "/admin" : "/dashboard"}
                     >
                       Dashboard
-                    </a>
+                    </Link>
                   </li>
                   <li>
                     <button type="button" onClick={handleLogout}>

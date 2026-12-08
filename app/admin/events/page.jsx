@@ -1,0 +1,549 @@
+"use client";
+
+import { useState, useEffect, useCallback } from "react";
+import Link from "next/link";
+
+const PUBLISHED_OPTIONS = [
+  { value: "", label: "All" },
+  { value: "true", label: "Published" },
+  { value: "false", label: "Draft" },
+];
+
+export default function AdminEventsPage() {
+  const [events, setEvents] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [pagination, setPagination] = useState({ page: 1, limit: 20, total: 0, totalPages: 0 });
+  const [filters, setFilters] = useState({ published: "", search: "", sort: "-startDate" });
+  const [pendingActions, setPendingActions] = useState({});
+  const [showDeleteModal, setShowDeleteModal] = useState(null);
+
+  const fetchEvents = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const params = new URLSearchParams({
+        page: pagination.page.toString(),
+        limit: pagination.limit.toString(),
+        sort: filters.sort,
+      });
+      if (filters.published) params.set("published", filters.published);
+      if (filters.search) params.set("search", filters.search);
+
+      const res = await fetch(`/api/admin/events?${params}`, { credentials: "include" });
+      const data = await res.json();
+      if (res.ok) {
+        setEvents(data.events || []);
+        setPagination(prev => ({
+          ...prev,
+          total: data.total || 0,
+          totalPages: data.totalPages || 0,
+        }));
+      } else {
+        setError(data.error || "Failed to load events");
+      }
+    } catch (err) {
+      setError("Failed to load events");
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  }, [pagination.page, pagination.limit, filters]);
+
+  useEffect(() => {
+    fetchEvents();
+  }, [fetchEvents]);
+
+  const handleFilterChange = (key, value) => {
+    setFilters(prev => ({ ...prev, [key]: value }));
+    setPagination(prev => ({ ...prev, page: 1 }));
+  };
+
+  const handlePageChange = (newPage) => {
+    setPagination(prev => ({ ...prev, page: newPage }));
+  };
+
+  const handlePublishToggle = async (eventId, currentPublished) => {
+    const newPublished = !currentPublished;
+    setPendingActions(prev => ({ ...prev, [eventId]: newPublished }));
+    try {
+      const res = await fetch(`/api/admin/events/${eventId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ isPublished: newPublished }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setEvents(prev => prev.map(e => e._id === eventId ? data.event : e));
+      } else {
+        setError(data.error || "Failed to update event");
+        setEvents(prev => prev.map(e => e._id === eventId ? { ...e, isPublished: currentPublished } : e));
+      }
+    } catch (err) {
+      setError("Failed to update event");
+      console.error(err);
+    } finally {
+      setPendingActions(prev => {
+        const next = { ...prev };
+        delete next[eventId];
+        return next;
+      });
+    }
+  };
+
+  const handleDelete = async (eventId) => {
+    setShowDeleteModal(null);
+    setPendingActions(prev => ({ ...prev, [eventId]: "deleting" }));
+    try {
+      const res = await fetch(`/api/admin/events/${eventId}`, { method: "DELETE", credentials: "include" });
+      const data = await res.json();
+      if (res.ok) {
+        setEvents(prev => prev.filter(e => e._id !== eventId));
+        setPagination(prev => ({ ...prev, total: prev.total - 1 }));
+      } else {
+        setError(data.error || "Failed to delete event");
+      }
+    } catch (err) {
+      setError("Failed to delete event");
+      console.error(err);
+    } finally {
+      setPendingActions(prev => {
+        const next = { ...prev };
+        delete next[eventId];
+        return next;
+      });
+    }
+  };
+
+  const formatDate = (dateStr) => {
+    if (!dateStr) return "—";
+    return new Date(dateStr).toLocaleDateString("en-US", {
+      year: "numeric",
+      month: "short",
+      day: "numeric",
+    });
+  };
+
+  if (loading && events.length === 0) {
+    return (
+      <div className="admin-events">
+        <div className="page-header">
+          <h1>Events</h1>
+          <Link href="/admin/events/new" className="btn btn-primary">Create Event</Link>
+        </div>
+        <div className="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>Title</th>
+                <th>Date</th>
+                <th>Venue</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {[1, 2, 3, 4, 5].map((i) => (
+                <tr key={i}>
+                  <td><div className="skeleton" style={{ width: "200px", height: "16px" }} /></td>
+                  <td><div className="skeleton" style={{ width: "120px", height: "16px" }} /></td>
+                  <td><div className="skeleton" style={{ width: "150px", height: "16px" }} /></td>
+                  <td><div className="skeleton" style={{ width: "100px", height: "24px" }} /></td>
+                  <td><div className="skeleton" style={{ width: "100px", height: "24px" }} /></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="admin-events">
+      <div className="page-header">
+        <h1>Events</h1>
+        <Link href="/admin/events/new" className="btn btn-primary">Create Event</Link>
+      </div>
+
+      {error && <div className="error-banner">{error}</div>}
+
+      <div className="filters-bar">
+        <div className="filter-group">
+          <input
+            type="search"
+            placeholder="Search events..."
+            value={filters.search}
+            onChange={(e) => handleFilterChange("search", e.target.value)}
+            className="search-input"
+          />
+        </div>
+        <div className="filter-group">
+          <select value={filters.published} onChange={(e) => handleFilterChange("published", e.target.value)}>
+            {PUBLISHED_OPTIONS.map(opt => <option key={opt.value} value={opt.value}>{opt.label}</option>)}
+          </select>
+        </div>
+        <div className="filter-group">
+          <select value={filters.sort} onChange={(e) => handleFilterChange("sort", e.target.value)}>
+            <option value="-startDate">Date (Newest)</option>
+            <option value="startDate">Date (Oldest)</option>
+            <option value="title">Title (A-Z)</option>
+            <option value="-title">Title (Z-A)</option>
+          </select>
+        </div>
+      </div>
+
+      <div className="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>Title</th>
+              <th>Date</th>
+              <th>Venue</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {events.length === 0 ? (
+              <tr>
+                <td colSpan={5} className="empty-state">No events found</td>
+              </tr>
+            ) : (
+              events.map((event) => {
+                const pending = pendingActions[event._id];
+                return (
+                  <tr key={event._id}>
+                    <td>
+                      <div className="event-info">
+                        {event.coverUrl && (
+                          <img src={event.coverUrl} alt="" className="event-thumb" />
+                        )}
+                        <div>
+                          <strong>{event.title}</strong>
+                          {event.slug && <span className="event-slug">/{event.slug}</span>}
+                        </div>
+                      </div>
+                    </td>
+                    <td>
+                      <div>{formatDate(event.startDate)}</div>
+                      {event.endDate && event.endDate !== event.startDate && (
+                        <div className="event-end-date">– {formatDate(event.endDate)}</div>
+                      )}
+                    </td>
+                    <td>{event.venue || "—"}</td>
+                    <td>
+                      <label className="toggle-switch">
+                        <input
+                          type="checkbox"
+                          checked={event.isPublished}
+                          onChange={() => handlePublishToggle(event._id, event.isPublished)}
+                          disabled={!!pending && pending !== "deleting"}
+                        />
+                        <span className="toggle-slider"></span>
+                      </label>
+                      <span className={`status-label ${event.isPublished ? "published" : "draft"}`}>
+                        {pending === true ? "Publishing..." : pending === false ? "Unpublishing..." : (event.isPublished ? "Published" : "Draft")}
+                      </span>
+                    </td>
+                    <td>
+                      <div className="action-buttons">
+                        <Link href={`/admin/events/${event._id}/edit`} className="btn btn-sm btn-secondary">
+                          Edit
+                        </Link>
+                        <button
+                          className="btn btn-sm btn-danger"
+                          onClick={() => setShowDeleteModal(event._id)}
+                          disabled={!!pendingActions[event._id]}
+                        >
+                          {pendingActions[event._id] === "deleting" ? "Deleting..." : "Delete"}
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      {pagination.totalPages > 1 && (
+        <div className="pagination">
+          <button
+            className="btn btn-sm btn-secondary"
+            onClick={() => handlePageChange(pagination.page - 1)}
+            disabled={pagination.page <= 1}
+          >
+            Previous
+          </button>
+          <span className="pagination-info">
+            Page {pagination.page} of {pagination.totalPages} ({pagination.total} total)
+          </span>
+          <button
+            className="btn btn-sm btn-secondary"
+            onClick={() => handlePageChange(pagination.page + 1)}
+            disabled={pagination.page >= pagination.totalPages}
+          >
+            Next
+          </button>
+        </div>
+      )}
+
+      {showDeleteModal && (
+        <div className="modal-overlay" onClick={() => setShowDeleteModal(null)}>
+          <div className="modal" onClick={e => e.stopPropagation()}>
+            <h3>Delete Event</h3>
+            <p>Are you sure you want to delete this event? This action cannot be undone.</p>
+            <div className="modal-actions">
+              <button className="btn btn-secondary" onClick={() => setShowDeleteModal(null)}>Cancel</button>
+              <button className="btn btn-danger" onClick={() => handleDelete(showDeleteModal)}>Delete</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <style jsx>{`
+        .admin-events {
+          max-width: 1200px;
+        }
+        .page-header {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          margin-bottom: 24px;
+        }
+        .page-header h1 {
+          margin: 0;
+          font-size: 24px;
+          font-weight: 700;
+        }
+        .error-banner {
+          background: #fef2f2;
+          border: 1px solid #fecaca;
+          color: #991b1b;
+          padding: 12px 16px;
+          border-radius: 8px;
+          margin-bottom: 16px;
+          font-size: 14px;
+        }
+        .filters-bar {
+          display: flex;
+          gap: 16px;
+          flex-wrap: wrap;
+          margin-bottom: 20px;
+          padding: 16px;
+          background: var(--w);
+          border: 1px solid var(--border);
+          border-radius: 12px;
+        }
+        .filter-group {
+          flex: 1;
+          min-width: 180px;
+        }
+        .search-input, select {
+          width: 100%;
+          padding: 10px 14px;
+          border: 1px solid var(--border);
+          border-radius: 8px;
+          font-size: 14px;
+          background: var(--w);
+          color: var(--ink);
+        }
+        .search-input:focus, select:focus {
+          outline: none;
+          border-color: var(--primary);
+          box-shadow: 0 0 0 3px rgba(var(--primary-rgb), 0.15);
+        }
+        .table-container {
+          background: var(--w);
+          border: 1px solid var(--border);
+          border-radius: 12px;
+          overflow: hidden;
+        }
+        table {
+          width: 100%;
+          border-collapse: collapse;
+        }
+        th, td {
+          padding: 14px 16px;
+          text-align: left;
+          border-bottom: 1px solid var(--border);
+        }
+        th {
+          background: var(--muted);
+          font-weight: 600;
+          font-size: 12px;
+          text-transform: uppercase;
+          letter-spacing: 0.5px;
+          color: var(--muted-ink);
+        }
+        td {
+          font-size: 14px;
+        }
+        tr:last-child td {
+          border-bottom: none;
+        }
+        tr:hover td {
+          background: var(--muted);
+        }
+        .empty-state {
+          text-align: center;
+          color: var(--muted-ink);
+          padding: 48px !important;
+        }
+        .event-info {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+        }
+        .event-thumb {
+          width: 50px;
+          height: 50px;
+          object-fit: cover;
+          border-radius: 6px;
+        }
+        .event-slug {
+          display: block;
+          font-size: 12px;
+          color: var(--muted-ink);
+          font-weight: 400;
+          margin-top: 2px;
+        }
+        .event-end-date {
+          font-size: 12px;
+          color: var(--muted-ink);
+          margin-top: 2px;
+        }
+        .toggle-switch {
+          position: relative;
+          display: inline-block;
+          width: 44px;
+          height: 24px;
+          margin-right: 8px;
+        }
+        .toggle-switch input {
+          opacity: 0;
+          width: 0;
+          height: 0;
+        }
+        .toggle-slider {
+          position: absolute;
+          cursor: pointer;
+          top: 0; left: 0; right: 0; bottom: 0;
+          background-color: #e5e7eb;
+          transition: 0.2s;
+          border-radius: 24px;
+        }
+        .toggle-slider:before {
+          position: absolute;
+          content: "";
+          height: 18px;
+          width: 18px;
+          left: 3px;
+          bottom: 3px;
+          background-color: white;
+          transition: 0.2s;
+          border-radius: 50%;
+          box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+        }
+        .toggle-switch input:checked + .toggle-slider {
+          background-color: var(--primary);
+        }
+        .toggle-switch input:checked + .toggle-slider:before {
+          transform: translateX(20px);
+        }
+        .toggle-switch input:disabled + .toggle-slider {
+          opacity: 0.5;
+          cursor: not-allowed;
+        }
+        .status-label {
+          font-size: 13px;
+          font-weight: 500;
+        }
+        .status-label.published { color: #166534; }
+        .status-label.draft { color: #92400e; }
+        .action-buttons {
+          display: flex;
+          gap: 8px;
+        }
+        .btn {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 8px;
+          padding: 8px 16px;
+          border-radius: 8px;
+          font-size: 13px;
+          font-weight: 500;
+          border: none;
+          cursor: pointer;
+          transition: all 0.15s ease;
+          text-decoration: none;
+        }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .btn-sm { padding: 6px 12px; font-size: 12px; }
+        .btn-primary { background: var(--primary); color: #fff; }
+        .btn-primary:hover:not(:disabled) { filter: brightness(1.1); }
+        .btn-danger { background: #ef4444; color: #fff; }
+        .btn-danger:hover:not(:disabled) { filter: brightness(1.1); }
+        .btn-secondary { background: var(--muted); color: var(--ink); border: 1px solid var(--border); }
+        .btn-secondary:hover:not(:disabled) { background: var(--border); }
+        .pagination {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 16px;
+          margin-top: 24px;
+          padding: 16px;
+        }
+        .pagination-info {
+          color: var(--muted-ink);
+          font-size: 14px;
+        }
+        .modal-overlay {
+          position: fixed;
+          inset: 0;
+          background: rgba(0,0,0,0.5);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          z-index: 1000;
+          padding: 24px;
+        }
+        .modal {
+          background: var(--w);
+          border-radius: 12px;
+          padding: 24px;
+          max-width: 400px;
+          width: 100%;
+          box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+        }
+        .modal h3 {
+          margin: 0 0 12px;
+          font-size: 18px;
+        }
+        .modal p {
+          margin: 0 0 24px;
+          color: var(--muted-ink);
+        }
+        .modal-actions {
+          display: flex;
+          justify-content: flex-end;
+          gap: 12px;
+        }
+        .skeleton {
+          background: linear-gradient(90deg, var(--muted) 25%, var(--border) 50%, var(--muted) 75%);
+          background-size: 200% 100%;
+          animation: shimmer 1.5s infinite;
+          border-radius: 4px;
+        }
+        @keyframes shimmer {
+          0% { background-position: 200% 0; }
+          100% { background-position: -200% 0; }
+        }
+      `}</style>
+    </div>
+  );
+}
