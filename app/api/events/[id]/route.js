@@ -7,7 +7,11 @@ export async function GET(request, { params }) {
     await connectDB();
 
     const { id } = await params;
-    const event = await Event.findOne({ _id: id, isPublished: true }).lean();
+    // Try to find by slug first, then by ID
+    let event = await Event.findOne({ slug: id, isPublished: true }).lean();
+    if (!event) {
+      event = await Event.findOne({ _id: id, isPublished: true }).lean();
+    }
 
     if (!event) {
       return fail("Event not found", 404);

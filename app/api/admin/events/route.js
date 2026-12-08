@@ -6,6 +6,8 @@ import { Event } from "@/models";
 import { requireSession } from "@/lib/api";
 import { ok, fail } from "@/lib/api";
 import { z } from "zod";
+import { revalidateContent } from "@/lib/content";
+import sanitizeHtml from "sanitize-html";
 
 const eventSchema = z.object({
   title: z.string().min(1).max(200),
@@ -18,7 +20,40 @@ const eventSchema = z.object({
   venue: z.string().max(200).optional(),
   registrationUrl: z.string().url().optional().or(z.literal("")),
   isPublished: z.boolean().default(false),
-});
+}).refine((data) => {
+  if (data.endDate && data.startDate) {
+    return new Date(data.endDate) >= new Date(data.startDate);
+  }
+  return true;
+}, { message: "End date must not be before start date", path: ["endDate"] });
+
+const SANITIZE_OPTIONS = {
+  allowedTags: [
+    "h1", "h2", "h3", "h4", "h5", "h6",
+    "p", "br", "strong", "em", "u", "strike", "blockquote",
+    "ul", "ol", "li",
+    "a", "img",
+    "code", "pre",
+    "hr",
+  ],
+  allowedAttributes: {
+    "a": ["href", "target", "rel", "title"],
+    "img": ["src", "alt", "title", "width", "height", "loading"],
+    "*": ["class", "id"],
+  },
+  allowedSchemes: ["http", "https", "mailto"],
+  allowedClasses: {
+    "*": ["*"],
+  },
+  transformTags: {
+    "a": sanitizeHtml.simpleTransform("a", { target: "_blank", rel: "noopener noreferrer" }),
+  },
+};
+
+function sanitizeContent(html) {
+  if (!html) return "";
+  return sanitizeHtml(html, SANITIZE_OPTIONS);
+}
 
 export async function GET(request) {
   const { session, response } = await requireSession("admin");
@@ -80,7 +115,6 @@ export async function POST(request) {
     const body = await request.json();
     const validated = eventSchema.parse(body);
 
-    // Check for duplicate slug
     const existing = await Event.findOne({ slug: validated.slug });
     if (existing) {
       return fail("An event with this slug already exists", 409);
@@ -88,12 +122,16 @@ export async function POST(request) {
 
     const eventData = {
       ...validated,
+      description: sanitizeContent(validated.description),
       startDate: new Date(validated.startDate),
       endDate: validated.endDate ? new Date(validated.endDate) : undefined,
       coverUrl: validated.coverUrl || undefined,
+      registrationUrl: validated.registrationUrl || undefined,
     };
 
     const event = await Event.create(eventData);
+    revalidateContent("events");
+    revalidateContent("home");
     return ok({ event }, 201);
   } catch (error) {
     if (error.name === "ZodError") {

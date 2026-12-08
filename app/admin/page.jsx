@@ -9,10 +9,10 @@ const ADMIN_TILES = [
   { label: "Navigation", href: "/admin/navigation", icon: <Navigation width="24" height="24" strokeWidth={2} />, iconColor: "purple", disabled: false },
   { label: "Banners", href: "/admin/banners", icon: <Image width="24" height="24" strokeWidth={2} />, iconColor: "green", disabled: false },
   { label: "Settings", href: "/admin/settings", icon: <Settings width="24" height="24" strokeWidth={2} />, iconColor: "orange", disabled: false },
-  { label: "News", href: "/admin/news", icon: <Newspaper width="24" height="24" strokeWidth={2} />, iconColor: "gray", disabled: true, soon: true },
-  { label: "Events", href: "/admin/events", icon: <Calendar width="24" height="24" strokeWidth={2} />, iconColor: "gray", disabled: true, soon: true },
-  { label: "Gallery", href: "/admin/gallery", icon: <GalleryVertical width="24" height="24" strokeWidth={2} />, iconColor: "gray", disabled: true, soon: true },
-  { label: "Videos", href: "/admin/videos", icon: <Video width="24" height="24" strokeWidth={2} />, iconColor: "gray", disabled: true, soon: true },
+  { label: "News", href: "/admin/news", icon: <Newspaper width="24" height="24" strokeWidth={2} />, iconColor: "gray", disabled: false },
+  { label: "Events", href: "/admin/events", icon: <Calendar width="24" height="24" strokeWidth={2} />, iconColor: "gray", disabled: false },
+  { label: "Gallery", href: "/admin/gallery", icon: <GalleryVertical width="24" height="24" strokeWidth={2} />, iconColor: "gray", disabled: false },
+  { label: "Videos", href: "/admin/videos", icon: <Video width="24" height="24" strokeWidth={2} />, iconColor: "gray", disabled: false },
   { label: "Statistics", href: "/admin/statistics", icon: <BarChart2 width="24" height="24" strokeWidth={2} />, iconColor: "gray", disabled: true, soon: true },
   { label: "Activities Log", href: "/admin/activity", icon: <Activity width="24" height="24" strokeWidth={2} />, iconColor: "gray", disabled: true, soon: true },
   { label: "Members Export", href: "/admin/export", icon: <Download width="24" height="24" strokeWidth={2} />, iconColor: "gray", disabled: true, soon: true },
@@ -131,18 +131,16 @@ export default async function AdminDashboard() {
           <StatCard
             icon={<Image width="22" height="22" strokeWidth={2} />}
             iconColor="purple"
-            value="0"
-            label="Gallery Items"
-            sublabel="Phase 7"
-            disabled={true}
+            value={stats.albumsCount.toLocaleString()}
+            label="Gallery Albums"
+            link={{ href: "/admin/gallery", label: "Manage →" }}
           />
           <StatCard
             icon={<Video width="22" height="22" strokeWidth={2} />}
             iconColor="red"
-            value="0"
+            value={stats.videosCount.toLocaleString()}
             label="Videos"
-            sublabel="Phase 7"
-            disabled={true}
+            link={{ href: "/admin/videos", label: "Manage →" }}
           />
         </div>
       </Card>

@@ -6,6 +6,9 @@ import { News } from "@/models";
 import { requireSession } from "@/lib/api";
 import { ok, fail } from "@/lib/api";
 import { z } from "zod";
+import { revalidateContent } from "@/lib/content";
+import { deleteObject } from "@/lib/r2";
+import sanitizeHtml from "sanitize-html";
 
 const updateNewsSchema = z.object({
   title: z.string().min(1).max(200).optional(),
@@ -17,6 +20,34 @@ const updateNewsSchema = z.object({
   publishedAt: z.string().datetime().optional().nullable(),
   isPublished: z.boolean().optional(),
 });
+
+const SANITIZE_OPTIONS = {
+  allowedTags: [
+    "h1", "h2", "h3", "h4", "h5", "h6",
+    "p", "br", "strong", "em", "u", "strike", "blockquote",
+    "ul", "ol", "li",
+    "a", "img",
+    "code", "pre",
+    "hr",
+  ],
+  allowedAttributes: {
+    "a": ["href", "target", "rel", "title"],
+    "img": ["src", "alt", "title", "width", "height", "loading"],
+    "*": ["class", "id"],
+  },
+  allowedSchemes: ["http", "https", "mailto"],
+  allowedClasses: {
+    "*": ["*"],
+  },
+  transformTags: {
+    "a": sanitizeHtml.simpleTransform("a", { target: "_blank", rel: "noopener noreferrer" }),
+  },
+};
+
+function sanitizeContent(html) {
+  if (!html) return "";
+  return sanitizeHtml(html, SANITIZE_OPTIONS);
+}
 
 export async function GET(request, { params }) {
   const { session, response } = await requireSession("admin");
@@ -50,7 +81,6 @@ export async function PATCH(request, { params }) {
     const body = await request.json();
     const validated = updateNewsSchema.parse(body);
 
-    // Check for duplicate slug if changing
     if (validated.slug) {
       const existing = await News.findOne({ slug: validated.slug, _id: { $ne: id } });
       if (existing) {
@@ -59,14 +89,23 @@ export async function PATCH(request, { params }) {
     }
 
     const updateData = { ...validated };
+    if (validated.content !== undefined) {
+      updateData.content = sanitizeContent(validated.content);
+    }
     if (validated.publishedAt) updateData.publishedAt = new Date(validated.publishedAt);
     if (validated.coverUrl === "") delete updateData.coverUrl;
 
-    // Auto-set publishedAt when publishing
     if (validated.isPublished === true) {
       const current = await News.findById(id).select("publishedAt isPublished").lean();
       if (current && !current.isPublished && !current.publishedAt) {
         updateData.publishedAt = new Date();
+      }
+    }
+
+    if (validated.coverKey && validated.coverKey !== "") {
+      const current = await News.findById(id).select("coverKey").lean();
+      if (current && current.coverKey && current.coverKey !== validated.coverKey) {
+        await deleteObject(current.coverKey).catch((err) => console.error("R2 delete error:", err));
       }
     }
 
@@ -75,6 +114,8 @@ export async function PATCH(request, { params }) {
       return fail("News article not found", 404);
     }
 
+    revalidateContent("news");
+    revalidateContent("home");
     return ok({ news });
   } catch (error) {
     if (error.name === "ZodError") {
@@ -102,8 +143,12 @@ export async function DELETE(request, { params }) {
       return fail("News article not found", 404);
     }
 
-    // TODO: Delete associated cover image from R2 if coverKey exists
+    if (news.coverKey) {
+      await deleteObject(news.coverKey).catch((err) => console.error("R2 delete error:", err));
+    }
 
+    revalidateContent("news");
+    revalidateContent("home");
     return ok({ message: "News article deleted successfully" });
   } catch (error) {
     console.error("[admin/news/[id] DELETE] Error:", error);

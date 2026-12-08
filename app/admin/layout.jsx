@@ -10,10 +10,10 @@ import "../components/dashboard/shell.css";
 const ICON_NAV_ITEMS = [
   { href: "/admin", label: "Dashboard", icon: <LayoutDashboard width="22" height="22" strokeWidth={2} />, disabled: false },
   { href: "/admin/alumni", label: "Members", icon: <Users width="22" height="22" strokeWidth={2} />, disabled: false },
-  { href: "/admin/news", label: "News", icon: <Newspaper width="22" height="22" strokeWidth={2} />, disabled: true },
-  { href: "/admin/events", label: "Events", icon: <Calendar width="22" height="22" strokeWidth={2} />, disabled: true },
-  { href: "/admin/gallery", label: "Gallery", icon: <GalleryVertical width="22" height="22" strokeWidth={2} />, disabled: true },
-  { href: "/admin/videos", label: "Videos", icon: <Video width="22" height="22" strokeWidth={2} />, disabled: true },
+  { href: "/admin/news", label: "News", icon: <Newspaper width="22" height="22" strokeWidth={2} />, disabled: false },
+  { href: "/admin/events", label: "Events", icon: <Calendar width="22" height="22" strokeWidth={2} />, disabled: false },
+  { href: "/admin/gallery", label: "Gallery", icon: <GalleryVertical width="22" height="22" strokeWidth={2} />, disabled: false },
+  { href: "/admin/videos", label: "Videos", icon: <Video width="22" height="22" strokeWidth={2} />, disabled: false },
 ];
 
 export default async function AdminLayout({ children }) {

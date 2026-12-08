@@ -5,18 +5,18 @@ import { Search, ChevronRight } from "lucide-react";
 import { PillButton } from "./Card";
 import "./shell.css";
 
+import { Users, Clock, Image, Navigation, Plus, Newspaper, CalendarPlus, Video } from "lucide-react";
+
 const ACTIONS = [
   { label: "Manage Members", href: "/admin/alumni", variant: "red", icon: <Users width="16" height="16" strokeWidth={2.5} /> },
   { label: "Pending Approvals", href: "/admin/alumni?status=pending", variant: "blue", icon: <Clock width="16" height="16" strokeWidth={2.5} /> },
   { label: "Edit Banners", href: "/admin/banners", variant: "green", icon: <Image width="16" height="16" strokeWidth={2.5} /> },
   { label: "Edit Navigation", href: "/admin/navigation", variant: "purple", icon: <Navigation width="16" height="16" strokeWidth={2.5} /> },
   { label: "Add Page", href: "/admin/pages/new", variant: "blue", icon: <Plus width="16" height="16" strokeWidth={2.5} /> },
-  { label: "Post News", href: "/admin/news/new", variant: "gray", disabled: true, soon: true, icon: <Newspaper width="16" height="16" strokeWidth={2.5} /> },
-  { label: "Create Event", href: "/admin/events/new", variant: "gray", disabled: true, soon: true, icon: <CalendarPlus width="16" height="16" strokeWidth={2.5} /> },
-  { label: "Add Video", href: "/admin/videos/new", variant: "gray", disabled: true, soon: true, icon: <Video width="16" height="16" strokeWidth={2.5} /> },
+  { label: "Post News", href: "/admin/news/new", variant: "gray", icon: <Newspaper width="16" height="16" strokeWidth={2.5} /> },
+  { label: "Create Event", href: "/admin/events/new", variant: "gray", icon: <CalendarPlus width="16" height="16" strokeWidth={2.5} /> },
+  { label: "Add Video", href: "/admin/videos/new", variant: "gray", icon: <Video width="16" height="16" strokeWidth={2.5} /> },
 ];
-
-import { Users, Clock, Image, Navigation, Plus, Newspaper, CalendarPlus, Video } from "lucide-react";
 
 export default function QuickActions() {
   const [query, setQuery] = useState("");

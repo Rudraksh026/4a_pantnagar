@@ -6,6 +6,8 @@ import { News } from "@/models";
 import { requireSession } from "@/lib/api";
 import { ok, fail } from "@/lib/api";
 import { z } from "zod";
+import { revalidateContent } from "@/lib/content";
+import sanitizeHtml from "sanitize-html";
 
 const newsSchema = z.object({
   title: z.string().min(1).max(200),
@@ -17,6 +19,34 @@ const newsSchema = z.object({
   publishedAt: z.string().datetime().optional().nullable(),
   isPublished: z.boolean().default(false),
 });
+
+const SANITIZE_OPTIONS = {
+  allowedTags: [
+    "h1", "h2", "h3", "h4", "h5", "h6",
+    "p", "br", "strong", "em", "u", "strike", "blockquote",
+    "ul", "ol", "li",
+    "a", "img",
+    "code", "pre",
+    "hr",
+  ],
+  allowedAttributes: {
+    "a": ["href", "target", "rel", "title"],
+    "img": ["src", "alt", "title", "width", "height", "loading"],
+    "*": ["class", "id"],
+  },
+  allowedSchemes: ["http", "https", "mailto"],
+  allowedClasses: {
+    "*": ["*"],
+  },
+  transformTags: {
+    "a": sanitizeHtml.simpleTransform("a", { target: "_blank", rel: "noopener noreferrer" }),
+  },
+};
+
+function sanitizeContent(html) {
+  if (!html) return "";
+  return sanitizeHtml(html, SANITIZE_OPTIONS);
+}
 
 export async function GET(request) {
   const { session, response } = await requireSession("admin");
@@ -78,7 +108,6 @@ export async function POST(request) {
     const body = await request.json();
     const validated = newsSchema.parse(body);
 
-    // Check for duplicate slug
     const existing = await News.findOne({ slug: validated.slug });
     if (existing) {
       return fail("A news article with this slug already exists", 409);
@@ -86,11 +115,14 @@ export async function POST(request) {
 
     const newsData = {
       ...validated,
+      content: sanitizeContent(validated.content),
       publishedAt: validated.publishedAt ? new Date(validated.publishedAt) : (validated.isPublished ? new Date() : undefined),
       coverUrl: validated.coverUrl || undefined,
     };
 
     const news = await News.create(newsData);
+    revalidateContent("news");
+    revalidateContent("home");
     return ok({ news }, 201);
   } catch (error) {
     if (error.name === "ZodError") {

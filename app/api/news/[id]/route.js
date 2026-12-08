@@ -7,7 +7,11 @@ export async function GET(request, { params }) {
     await connectDB();
 
     const { id } = await params;
-    const article = await News.findOne({ _id: id, isPublished: true }).lean();
+    // Try to find by slug first, then by ID
+    let article = await News.findOne({ slug: id, isPublished: true }).lean();
+    if (!article) {
+      article = await News.findOne({ _id: id, isPublished: true }).lean();
+    }
 
     if (!article) {
       return fail("Article not found", 404);
