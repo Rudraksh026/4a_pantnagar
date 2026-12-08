@@ -1,7 +1,10 @@
 "use client";
 
 import { useEffect, useState, useRef } from "react";
+import { PageHeader, Card, PillButton } from "../../components/dashboard/Card";
 import { mediaUrl, getInitials } from "@/lib/media";
+import { ChevronLeft, Camera } from "lucide-react";
+import "../../components/dashboard/shell.css";
 
 const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const MAX_SIZE = 5 * 1024 * 1024; // 5 MB
@@ -321,27 +324,39 @@ export default function ProfilePage() {
 
   if (loading) {
     return (
-      <div className="dashboard-page">
-        <div className="page-header">
-          <h1>My Profile</h1>
-        </div>
-        <div className="card">
-          <div className="card-body">
-            <div className="skeleton" style={{ width: "300px", height: "40px", marginBottom: "24px" }} />
-            <div className="skeleton" style={{ width: "100%", height: "400px" }} />
-          </div>
-        </div>
+      <div className="shell-container">
+        <PageHeader
+          title="My Profile"
+          subtitle="Manage your personal and professional information"
+        >
+          <Link href="/dashboard">
+            <PillButton variant="gray" icon={<ChevronLeft width="16" height="16" strokeWidth={2} />}>
+              Back
+            </PillButton>
+          </Link>
+        </PageHeader>
+        <Card>
+          <div className="skeleton" style={{ width: "300px", height: "40px", marginBottom: "24px" }} />
+          <div className="skeleton" style={{ width: "100%", height: "400px" }} />
+        </Card>
       </div>
     );
   }
 
   if (error && !user) {
     return (
-      <div className="dashboard-page">
-        <div className="page-header">
-          <h1>My Profile</h1>
-        </div>
-        <div className="error-message">{error}</div>
+      <div className="shell-container">
+        <PageHeader
+          title="My Profile"
+          subtitle="Manage your personal and professional information"
+        >
+          <Link href="/dashboard">
+            <PillButton variant="gray" icon={<ChevronLeft width="16" height="16" strokeWidth={2} />}>
+              Back
+            </PillButton>
+          </Link>
+        </PageHeader>
+        <div className="shell-statusbanner rejected">{error}</div>
       </div>
     );
   }
@@ -351,23 +366,29 @@ export default function ProfilePage() {
   const bioLength = formData.profile.bio?.length || 0;
 
   return (
-    <div className="dashboard-page">
-      <div className="page-header">
-        <h1>My Profile</h1>
-        <p className="subtitle">Manage your personal and professional information</p>
-      </div>
+    <div className="shell-container">
+      <PageHeader
+        title="My Profile"
+        subtitle="Manage your personal and professional information"
+      >
+        <Link href="/dashboard">
+          <PillButton variant="gray" icon={<ChevronLeft width="16" height="16" strokeWidth={2} />}>
+            Back
+          </PillButton>
+        </Link>
+      </PageHeader>
 
-      {error && <div className="error-message">{error}</div>}
-      {success && <div className="success-message">{success}</div>}
+      {error && <div className="shell-statusbanner rejected">{error}</div>}
+      {success && <div className="shell-statusbanner approved">{success}</div>}
 
-      <div className="card">
-        <div className="card-header">
-          <h2>Profile Photo</h2>
+      <Card>
+        <div className="shell-card-header">
+          <h2 className="shell-card-title">Profile Photo</h2>
         </div>
-        <div className="card-body">
+        <div className="shell-card-body">
           <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "16px" }}>
-            <div className="photo-upload" style={{ width: "120px", height: "120px" }}>
-              <div className="avatar" style={{ width: "100%", height: "100%" }}>
+            <div className="photo-upload" style={{ width: "120px", height: "120px", position: "relative" }}>
+              <div className="shell-profilecard-avatar" style={{ width: "100%", height: "100%" }}>
                 {photoPreview ? (
                   <img src={photoPreview} alt={user.name} />
                 ) : (
@@ -383,31 +404,31 @@ export default function ProfilePage() {
                 style={{ display: "none" }}
               />
               <div className="overlay" onClick={() => fileInputRef.current?.click()}>
-                <span>📷</span>
+                <Camera width="28" height="28" strokeWidth={2} />
               </div>
             </div>
 
             {uploading && (
               <div style={{ width: "200px", textAlign: "center" }}>
-                <div className="progress-bar">
-                  <div className="progress-fill" style={{ width: `${uploadProgress}%` }} />
+                <div className="progress-bar" style={{ height: "6px", background: "var(--shell-border)", borderRadius: "3px", overflow: "hidden" }}>
+                  <div className="progress-fill" style={{ height: "100%", background: "var(--shell-primary)", borderRadius: "3px", width: `${uploadProgress}%` }} />
                 </div>
-                <p style={{ fontSize: "13px", color: "var(--muted-ink)", marginTop: "8px" }}>
+                <p style={{ fontSize: "13px", color: "var(--shell-muted)", marginTop: "8px" }}>
                   Uploading... {uploadProgress}%
                 </p>
               </div>
             )}
 
-            <div className="photo-actions">
+            <div className="photo-actions" style={{ display: "flex", gap: "12px", flexWrap: "wrap", justifyContent: "center" }}>
               {!uploading && photoPreview && !photoUrl && (
-                <button type="button" className="btn btn-secondary" onClick={() => fileInputRef.current?.click()}>
+                <PillButton variant="gray" onClick={() => fileInputRef.current?.click()}>
                   Change Photo
-                </button>
+                </PillButton>
               )}
               {!uploading && photoPreview && (
-                <button type="button" className="btn btn-danger" onClick={handlePhotoRemove} disabled={uploading}>
+                <PillButton variant="red" onClick={handlePhotoRemove} disabled={uploading}>
                   Remove
-                </button>
+                </PillButton>
               )}
             </div>
 
@@ -416,54 +437,55 @@ export default function ProfilePage() {
             </p>
           </div>
         </div>
-      </div>
+      </Card>
 
       <form onSubmit={handleSubmit}>
-        <div className="card" style={{ marginTop: "24px" }}>
-          <div className="card-header">
-            <h2>Personal Information</h2>
+        <Card style={{ marginTop: "24px" }}>
+          <div className="shell-card-header">
+            <h2 className="shell-card-title">Personal Information</h2>
           </div>
-          <div className="card-body">
-            <div className="form-row">
-              <div className="form-group">
-                <label htmlFor="name">Full Name *</label>
+          <div className="shell-card-body">
+            <div className="form-row" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: "16px" }}>
+              <div className="form-group" style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+                <label htmlFor="name" style={{ fontSize: "13px", fontWeight: "500", color: "var(--shell-ink)" }}>Full Name *</label>
                 <input
                   type="text"
                   id="name"
                   value={formData.name}
                   onChange={(e) => handleChange("name", e.target.value)}
                   required
-                  className={errors.name ? "error" : ""}
+                  className={`shell-input ${errors.name ? "error" : ""}`}
                 />
-                {errors.name && <span className="field-error">{errors.name}</span>}
+                {errors.name && <span className="field-error" style={{ fontSize: "12px", color: "var(--shell-danger)", minHeight: "16px" }}>{errors.name}</span>}
               </div>
-              <div className="form-group">
-                <label htmlFor="email">Email (read-only)</label>
+              <div className="form-group" style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+                <label htmlFor="email" style={{ fontSize: "13px", fontWeight: "500", color: "var(--shell-ink)" }}>Email (read-only)</label>
                 <input
                   type="email"
                   id="email"
                   value={user?.email || ""}
                   disabled
-                  className="readonly-input"
+                  className="shell-input"
+                  style={{ background: "var(--shell-bg)", color: "var(--shell-muted)", cursor: "not-allowed" }}
                 />
               </div>
             </div>
 
-            <div className="form-row">
-              <div className="form-group">
-                <label htmlFor="phone">Phone</label>
+            <div className="form-row" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: "16px", marginTop: "16px" }}>
+              <div className="form-group" style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+                <label htmlFor="phone" style={{ fontSize: "13px", fontWeight: "500", color: "var(--shell-ink)" }}>Phone</label>
                 <input
                   type="tel"
                   id="phone"
                   value={formData.phone}
                   onChange={(e) => handleChange("phone", e.target.value)}
                   placeholder="+91 98765 43210"
-                  className={errors.phone ? "error" : ""}
+                  className={`shell-input ${errors.phone ? "error" : ""}`}
                 />
-                {errors.phone && <span className="field-error">{errors.phone}</span>}
+                {errors.phone && <span className="field-error" style={{ fontSize: "12px", color: "var(--shell-danger)", minHeight: "16px" }}>{errors.phone}</span>}
               </div>
-              <div className="form-group">
-                <label htmlFor="batch">Batch</label>
+              <div className="form-group" style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+                <label htmlFor="batch" style={{ fontSize: "13px", fontWeight: "500", color: "var(--shell-ink)" }}>Batch</label>
                 <input
                   type="number"
                   id="batch"
@@ -472,115 +494,117 @@ export default function ProfilePage() {
                   min="1900"
                   max="2100"
                   placeholder="2020"
-                  className={errors.batch ? "error" : ""}
+                  className={`shell-input ${errors.batch ? "error" : ""}`}
                 />
-                {errors.batch && <span className="field-error">{errors.batch}</span>}
+                {errors.batch && <span className="field-error" style={{ fontSize: "12px", color: "var(--shell-danger)", minHeight: "16px" }}>{errors.batch}</span>}
               </div>
             </div>
 
-            <div className="form-row">
-              <div className="form-group">
-                <label htmlFor="course">Course</label>
+            <div className="form-row" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: "16px", marginTop: "16px" }}>
+              <div className="form-group" style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+                <label htmlFor="course" style={{ fontSize: "13px", fontWeight: "500", color: "var(--shell-ink)" }}>Course</label>
                 <input
                   type="text"
                   id="course"
                   value={formData.course}
                   onChange={(e) => handleChange("course", e.target.value)}
                   placeholder="B.Tech"
-                  className={errors.course ? "error" : ""}
+                  className={`shell-input ${errors.course ? "error" : ""}`}
                 />
-                {errors.course && <span className="field-error">{errors.course}</span>}
+                {errors.course && <span className="field-error" style={{ fontSize: "12px", color: "var(--shell-danger)", minHeight: "16px" }}>{errors.course}</span>}
               </div>
-              <div className="form-group">
-                <label htmlFor="branch">Branch</label>
+              <div className="form-group" style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+                <label htmlFor="branch" style={{ fontSize: "13px", fontWeight: "500", color: "var(--shell-ink)" }}>Branch</label>
                 <input
                   type="text"
                   id="branch"
                   value={formData.branch}
                   onChange={(e) => handleChange("branch", e.target.value)}
                   placeholder="Computer Science"
-                  className={errors.branch ? "error" : ""}
+                  className={`shell-input ${errors.branch ? "error" : ""}`}
                 />
-                {errors.branch && <span className="field-error">{errors.branch}</span>}
+                {errors.branch && <span className="field-error" style={{ fontSize: "12px", color: "var(--shell-danger)", minHeight: "16px" }}>{errors.branch}</span>}
               </div>
             </div>
           </div>
-        </div>
+        </Card>
 
-        <div className="card" style={{ marginTop: "24px" }}>
-          <div className="card-header">
-            <h2>Professional Information</h2>
+        <Card style={{ marginTop: "24px" }}>
+          <div className="shell-card-header">
+            <h2 className="shell-card-title">Professional Information</h2>
           </div>
-          <div className="card-body">
-            <div className="form-row">
-              <div className="form-group">
-                <label htmlFor="company">Company</label>
+          <div className="shell-card-body">
+            <div className="form-row" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: "16px" }}>
+              <div className="form-group" style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+                <label htmlFor="company" style={{ fontSize: "13px", fontWeight: "500", color: "var(--shell-ink)" }}>Company</label>
                 <input
                   type="text"
                   id="company"
                   value={formData.profile.company}
                   onChange={(e) => handleChange("profile.company", e.target.value)}
                   placeholder="Company name"
-                  className={errors["profile.company"] ? "error" : ""}
+                  className={`shell-input ${errors["profile.company"] ? "error" : ""}`}
                 />
-                {errors["profile.company"] && <span className="field-error">{errors["profile.company"]}</span>}
+                {errors["profile.company"] && <span className="field-error" style={{ fontSize: "12px", color: "var(--shell-danger)", minHeight: "16px" }}>{errors["profile.company"]}</span>}
               </div>
-              <div className="form-group">
-                <label htmlFor="designation">Designation</label>
+              <div className="form-group" style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+                <label htmlFor="designation" style={{ fontSize: "13px", fontWeight: "500", color: "var(--shell-ink)" }}>Designation</label>
                 <input
                   type="text"
                   id="designation"
                   value={formData.profile.designation}
                   onChange={(e) => handleChange("profile.designation", e.target.value)}
                   placeholder="Software Engineer"
-                  className={errors["profile.designation"] ? "error" : ""}
+                  className={`shell-input ${errors["profile.designation"] ? "error" : ""}`}
                 />
-                {errors["profile.designation"] && <span className="field-error">{errors["profile.designation"]}</span>}
+                {errors["profile.designation"] && <span className="field-error" style={{ fontSize: "12px", color: "var(--shell-danger)", minHeight: "16px" }}>{errors["profile.designation"]}</span>}
               </div>
             </div>
 
-            <div className="form-row">
-              <div className="form-group">
-                <label htmlFor="city">City</label>
+            <div className="form-row" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: "16px", marginTop: "16px" }}>
+              <div className="form-group" style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+                <label htmlFor="city" style={{ fontSize: "13px", fontWeight: "500", color: "var(--shell-ink)" }}>City</label>
                 <input
                   type="text"
                   id="city"
                   value={formData.profile.city}
                   onChange={(e) => handleChange("profile.city", e.target.value)}
                   placeholder="City"
-                  className={errors["profile.city"] ? "error" : ""}
+                  className={`shell-input ${errors["profile.city"] ? "error" : ""}`}
                 />
-                {errors["profile.city"] && <span className="field-error">{errors["profile.city"]}</span>}
+                {errors["profile.city"] && <span className="field-error" style={{ fontSize: "12px", color: "var(--shell-danger)", minHeight: "16px" }}>{errors["profile.city"]}</span>}
               </div>
-              <div className="form-group">
-                <label htmlFor="country">Country</label>
+              <div className="form-group" style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+                <label htmlFor="country" style={{ fontSize: "13px", fontWeight: "500", color: "var(--shell-ink)" }}>Country</label>
                 <input
                   type="text"
                   id="country"
                   value={formData.profile.country}
                   onChange={(e) => handleChange("profile.country", e.target.value)}
                   placeholder="India"
-                  className={errors["profile.country"] ? "error" : ""}
+                  className={`shell-input ${errors["profile.country"] ? "error" : ""}`}
                 />
-                {errors["profile.country"] && <span className="field-error">{errors["profile.country"]}</span>}
+                {errors["profile.country"] && <span className="field-error" style={{ fontSize: "12px", color: "var(--shell-danger)", minHeight: "16px" }}>{errors["profile.country"]}</span>}
               </div>
             </div>
 
-            <div className="form-group">
-              <label htmlFor="linkedin">LinkedIn URL</label>
+            <div className="form-group" style={{ display: "flex", flexDirection: "column", gap: "6px", marginTop: "16px" }}>
+              <label htmlFor="linkedin" style={{ fontSize: "13px", fontWeight: "500", color: "var(--shell-ink)" }}>LinkedIn URL</label>
               <input
                 type="url"
                 id="linkedin"
                 value={formData.profile.linkedin}
                 onChange={(e) => handleChange("profile.linkedin", e.target.value)}
                 placeholder="https://linkedin.com/in/yourprofile"
-                className={errors["profile.linkedin"] ? "error" : ""}
+                className={`shell-input ${errors["profile.linkedin"] ? "error" : ""}`}
               />
-              {errors["profile.linkedin"] && <span className="field-error">{errors["profile.linkedin"]}</span>}
+              {errors["profile.linkedin"] && <span className="field-error" style={{ fontSize: "12px", color: "var(--shell-danger)", minHeight: "16px" }}>{errors["profile.linkedin"]}</span>}
             </div>
 
-            <div className="form-group">
-              <label htmlFor="bio">Bio <span style={{ fontWeight: "normal", color: "var(--muted-ink)" }}>({bioLength}/500)</span></label>
+            <div className="form-group" style={{ display: "flex", flexDirection: "column", gap: "6px", marginTop: "16px" }}>
+              <label htmlFor="bio" style={{ fontSize: "13px", fontWeight: "500", color: "var(--shell-ink)" }}>
+                Bio <span style={{ fontWeight: "normal", color: "var(--shell-muted)" }}>({bioLength}/500)</span>
+              </label>
               <textarea
                 id="bio"
                 value={formData.profile.bio}
@@ -588,77 +612,68 @@ export default function ProfilePage() {
                 rows={4}
                 placeholder="Tell us about yourself..."
                 maxLength={500}
-                className={errors["profile.bio"] ? "error" : ""}
+                className={`shell-textarea ${errors["profile.bio"] ? "error" : ""}`}
               />
-              {errors["profile.bio"] && <span className="field-error">{errors["profile.bio"]}</span>}
+              {errors["profile.bio"] && <span className="field-error" style={{ fontSize: "12px", color: "var(--shell-danger)", minHeight: "16px" }}>{errors["profile.bio"]}</span>}
             </div>
           </div>
-        </div>
+        </Card>
 
-        <div className="card" style={{ marginTop: "24px" }}>
-          <div className="card-header">
-            <h2>Account Information</h2>
+        <Card style={{ marginTop: "24px" }}>
+          <div className="shell-card-header">
+            <h2 className="shell-card-title">Account Information</h2>
           </div>
-          <div className="card-body">
-            <div className="form-row">
-              <div className="form-group">
-                <label>Membership Type</label>
-                <div className={`membership-badge membership-${user?.membershipType}`}>
+          <div className="shell-card-body">
+            <div className="form-row" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: "16px" }}>
+              <div className="form-group" style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+                <label style={{ fontSize: "13px", fontWeight: "500", color: "var(--shell-ink)" }}>Membership Type</label>
+                <div className={`shell-membershipbadge ${user?.membershipType === "life" ? "life" : "general"}`}>
                   {user?.membershipType === "life" ? "Life Member" : "General Member"}
                 </div>
               </div>
-              <div className="form-group">
-                <label>Status</label>
-                <span className={`status-badge status-${user?.status}`}>
+              <div className="form-group" style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+                <label style={{ fontSize: "13px", fontWeight: "500", color: "var(--shell-ink)" }}>Status</label>
+                <span className={`shell-badge`} style={{
+                  background: user?.status === "approved" ? "#dcfce7" : user?.status === "pending" ? "#fef3c7" : "#fee2e2",
+                  color: user?.status === "approved" ? "#166534" : user?.status === "pending" ? "#92400e" : "#991b1b"
+                }}>
                   {user?.status === "pending" ? "Pending Approval" : user?.status === "approved" ? "Approved" : "Rejected"}
                 </span>
               </div>
             </div>
             {user?.membershipType === "life" && (
-              <div className="life-member-details">
-                <div className="life-member-detail">
-                  <span className="label">Life Member ID</span>
-                  <span className="value">{user.lifeMemberId}</span>
+              <div className="shell-membershipbadge-details" style={{ marginTop: "16px" }}>
+                <div className="shell-membershipbadge-detail" style={{ display: "flex", justifyContent: "space-between", fontSize: "14px" }}>
+                  <span className="label" style={{ color: "var(--shell-muted)" }}>Life Member ID</span>
+                  <span className="value" style={{ fontWeight: "600", color: "var(--shell-ink)" }}>{user.lifeMemberId}</span>
                 </div>
-                <div className="life-member-detail">
-                  <span className="label">Member Since</span>
-                  <span className="value">{user.lifeMemberSince ? new Date(user.lifeMemberSince).getFullYear() : "N/A"}</span>
+                <div className="shell-membershipbadge-detail" style={{ display: "flex", justifyContent: "space-between", fontSize: "14px" }}>
+                  <span className="label" style={{ color: "var(--shell-muted)" }}>Member Since</span>
+                  <span className="value" style={{ fontWeight: "600", color: "var(--shell-ink)" }}>{user.lifeMemberSince ? new Date(user.lifeMemberSince).getFullYear() : "N/A"}</span>
                 </div>
               </div>
             )}
           </div>
-        </div>
+        </Card>
 
-        <div className="form-actions">
-          <button type="submit" className="btn btn-primary" disabled={saving}>
+        <div className="form-actions" style={{ display: "flex", justifyContent: "flex-end", marginTop: "24px" }}>
+          <PillButton variant="blue" type="submit" disabled={saving} loading={saving}>
             {saving ? "Saving..." : "Save Changes"}
-          </button>
+          </PillButton>
         </div>
       </form>
 
       <style jsx>{`
-        .dashboard-page {
-          max-width: var(--max);
+        .shell-container {
+          max-width: var(--shell-max);
           margin: 0 auto;
           padding: 24px;
         }
-        .page-header {
-          margin-bottom: 24px;
-        }
-        .page-header h1 {
-          margin: 0 0 8px;
-          font-size: clamp(28px, 4vw, 36px);
-          font-weight: 600;
-          color: var(--ink);
-        }
-        .subtitle {
-          color: var(--muted-ink);
-          font-size: 15px;
-        }
-        .readonly-input {
-          background: var(--muted);
-          color: var(--muted-ink);
-          cursor: not-allowed;
+        .photo-upload {
+          position: relative;
+          border-radius: 50%;
+          overflow: hidden;
+          background: var(--shell-bg);
         }
         .overlay {
           position: absolute;
@@ -671,16 +686,22 @@ export default function ProfilePage() {
           opacity: 0;
           transition: opacity 0.2s ease;
           cursor: pointer;
+          color: #fff;
         }
         .photo-upload:hover .overlay {
           opacity: 1;
         }
-        .photo-upload .overlay span {
-          color: var(--w);
-          font-size: 28px;
+        .shell-input.error,
+        .shell-textarea.error {
+          border-color: var(--shell-danger);
+        }
+        .field-hint {
+          font-size: 12px;
+          color: var(--shell-muted);
+          margin-top: 4px;
         }
         .skeleton {
-          background: linear-gradient(90deg, var(--muted) 25%, var(--border) 50%, var(--muted) 75%);
+          background: linear-gradient(90deg, var(--shell-muted) 25%, var(--shell-border) 50%, var(--shell-muted) 75%);
           background-size: 200% 100%;
           animation: shimmer 1.5s infinite;
           border-radius: 4px;

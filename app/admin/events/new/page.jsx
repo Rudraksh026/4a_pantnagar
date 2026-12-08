@@ -3,6 +3,9 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { PageHeader, Card, PillButton } from "../../../components/dashboard/Card";
+import { ChevronLeft } from "lucide-react";
+import "../../../components/dashboard/shell.css";
 
 export default function NewEventPage() {
   const router = useRouter();
@@ -72,6 +75,7 @@ export default function NewEventPage() {
       const res = await fetch("/api/admin/events", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        credentials: "include",
         body: JSON.stringify(payload),
       });
       const data = await res.json();
@@ -93,159 +97,153 @@ export default function NewEventPage() {
 
   return (
     <div className="admin-event-form">
-      <div className="page-header">
-        <Link href="/admin/events" className="btn btn-secondary">← Back</Link>
-        <h1>Create Event</h1>
-      </div>
+      <PageHeader
+        title="Create Event"
+        subtitle="Add a new event to the calendar"
+      >
+        <Link href="/admin/events">
+          <PillButton variant="gray" icon={<ChevronLeft width="16" height="16" strokeWidth={2} />}>
+            Back
+          </PillButton>
+        </Link>
+      </PageHeader>
 
-      {error && <div className="error-banner">{error}</div>}
+      {error && <div className="shell-statusbanner rejected">{error}</div>}
 
-      <form onSubmit={handleSubmit} className="event-form">
-        <div className="form-grid">
-          <div className="form-group full-width">
-            <label htmlFor="title">Title *</label>
-            <input
-              type="text"
-              id="title"
-              value={formData.title}
-              onChange={(e) => handleChange("title", e.target.value)}
-              required
-              className={errors.title ? "error" : ""}
-            />
-            {errors.title && <span className="error-message">{errors.title}</span>}
-          </div>
-
-          <div className="form-group">
-            <label htmlFor="slug">Slug *</label>
-            <input
-              type="text"
-              id="slug"
-              value={formData.slug}
-              onChange={(e) => handleChange("slug", e.target.value)}
-              required
-              pattern="[a-z0-9-]+"
-              className={errors.slug ? "error" : ""}
-            />
-            {errors.slug && <span className="error-message">{errors.slug}</span>}
-            <p className="field-hint">Lowercase letters, numbers, and hyphens only</p>
-          </div>
-
-          <div className="form-group">
-            <label htmlFor="startDate">Start Date & Time *</label>
-            <input
-              type="datetime-local"
-              id="startDate"
-              value={formData.startDate}
-              onChange={(e) => handleChange("startDate", e.target.value)}
-              required
-              className={errors.startDate ? "error" : ""}
-            />
-            {errors.startDate && <span className="error-message">{errors.startDate}</span>}
-          </div>
-
-          <div className="form-group">
-            <label htmlFor="endDate">End Date & Time</label>
-            <input
-              type="datetime-local"
-              id="endDate"
-              value={formData.endDate}
-              onChange={(e) => handleChange("endDate", e.target.value)}
-            />
-          </div>
-
-          <div className="form-group">
-            <label htmlFor="venue">Venue</label>
-            <input
-              type="text"
-              id="venue"
-              value={formData.venue}
-              onChange={(e) => handleChange("venue", e.target.value)}
-            />
-          </div>
-
-          <div className="form-group">
-            <label htmlFor="coverUrl">Cover Image URL</label>
-            <input
-              type="url"
-              id="coverUrl"
-              value={formData.coverUrl}
-              onChange={(e) => handleChange("coverUrl", e.target.value)}
-              className={errors.coverUrl ? "error" : ""}
-            />
-            {errors.coverUrl && <span className="error-message">{errors.coverUrl}</span>}
-          </div>
-
-          <div className="form-group">
-            <label htmlFor="registrationUrl">Registration URL</label>
-            <input
-              type="url"
-              id="registrationUrl"
-              value={formData.registrationUrl}
-              onChange={(e) => handleChange("registrationUrl", e.target.value)}
-              className={errors.registrationUrl ? "error" : ""}
-            />
-            {errors.registrationUrl && <span className="error-message">{errors.registrationUrl}</span>}
-          </div>
-
-          <div className="form-group full-width">
-            <label htmlFor="description">Description</label>
-            <textarea
-              id="description"
-              value={formData.description}
-              onChange={(e) => handleChange("description", e.target.value)}
-              rows={8}
-            />
-          </div>
-
-          <div className="form-group full-width checkbox-group">
-            <label className="checkbox-label">
+      <Card>
+        <form onSubmit={handleSubmit} className="event-form">
+          <div className="form-grid">
+            <div className="form-group full-width">
+              <label htmlFor="title">Title *</label>
               <input
-                type="checkbox"
-                checked={formData.isPublished}
-                onChange={(e) => handleChange("isPublished", e.target.checked)}
+                type="text"
+                id="title"
+                value={formData.title}
+                onChange={(e) => handleChange("title", e.target.value)}
+                required
+                className={`shell-input ${errors.title ? "error" : ""}`}
               />
-              <span>Publish immediately</span>
-            </label>
-          </div>
-        </div>
+              {errors.title && <span className="error-message">{errors.title}</span>}
+            </div>
 
-        <div className="form-actions">
-          <Link href="/admin/events" className="btn btn-secondary">Cancel</Link>
-          <button type="submit" className="btn btn-primary" disabled={submitting}>
-            {submitting ? "Creating..." : "Create Event"}
-          </button>
-        </div>
-      </form>
+            <div className="form-group">
+              <label htmlFor="slug">Slug *</label>
+              <input
+                type="text"
+                id="slug"
+                value={formData.slug}
+                onChange={(e) => handleChange("slug", e.target.value)}
+                required
+                pattern="[a-z0-9-]+"
+                className={`shell-input ${errors.slug ? "error" : ""}`}
+              />
+              {errors.slug && <span className="error-message">{errors.slug}</span>}
+              <p className="field-hint">Lowercase letters, numbers, and hyphens only</p>
+            </div>
+
+            <div className="form-group">
+              <label htmlFor="startDate">Start Date & Time *</label>
+              <input
+                type="datetime-local"
+                id="startDate"
+                value={formData.startDate}
+                onChange={(e) => handleChange("startDate", e.target.value)}
+                required
+                className={`shell-input ${errors.startDate ? "error" : ""}`}
+              />
+              {errors.startDate && <span className="error-message">{errors.startDate}</span>}
+            </div>
+
+            <div className="form-group">
+              <label htmlFor="endDate">End Date & Time</label>
+              <input
+                type="datetime-local"
+                id="endDate"
+                value={formData.endDate}
+                onChange={(e) => handleChange("endDate", e.target.value)}
+                className="shell-input"
+              />
+            </div>
+
+            <div className="form-group">
+              <label htmlFor="venue">Venue</label>
+              <input
+                type="text"
+                id="venue"
+                value={formData.venue}
+                onChange={(e) => handleChange("venue", e.target.value)}
+                className="shell-input"
+              />
+            </div>
+
+            <div className="form-group">
+              <label htmlFor="coverUrl">Cover Image URL</label>
+              <input
+                type="url"
+                id="coverUrl"
+                value={formData.coverUrl}
+                onChange={(e) => handleChange("coverUrl", e.target.value)}
+                className={`shell-input ${errors.coverUrl ? "error" : ""}`}
+              />
+              {errors.coverUrl && <span className="error-message">{errors.coverUrl}</span>}
+            </div>
+
+            <div className="form-group">
+              <label htmlFor="registrationUrl">Registration URL</label>
+              <input
+                type="url"
+                id="registrationUrl"
+                value={formData.registrationUrl}
+                onChange={(e) => handleChange("registrationUrl", e.target.value)}
+                className={`shell-input ${errors.registrationUrl ? "error" : ""}`}
+              />
+              {errors.registrationUrl && <span className="error-message">{errors.registrationUrl}</span>}
+            </div>
+
+            <div className="form-group full-width">
+              <label htmlFor="description">Description</label>
+              <textarea
+                id="description"
+                value={formData.description}
+                onChange={(e) => handleChange("description", e.target.value)}
+                rows={8}
+                className="shell-textarea"
+              />
+            </div>
+
+            <div className="form-group full-width checkbox-group">
+              <label className="checkbox-label">
+                <input
+                  type="checkbox"
+                  checked={formData.isPublished}
+                  onChange={(e) => handleChange("isPublished", e.target.checked)}
+                />
+                <span>Publish immediately</span>
+              </label>
+            </div>
+          </div>
+
+          <div className="form-actions">
+            <Link href="/admin/events">
+              <PillButton variant="gray">Cancel</PillButton>
+            </Link>
+            <PillButton variant="blue" type="submit" disabled={submitting} loading={submitting}>
+              {submitting ? "Creating..." : "Create Event"}
+            </PillButton>
+          </div>
+        </form>
+      </Card>
 
       <style jsx>{`
         .admin-event-form {
-          max-width: 900px;
-        }
-        .page-header {
-          display: flex;
-          align-items: center;
-          gap: 16px;
-          margin-bottom: 24px;
-        }
-        .page-header h1 {
-          margin: 0;
-          font-size: 24px;
-          font-weight: 700;
-        }
-        .error-banner {
-          background: #fef2f2;
-          border: 1px solid #fecaca;
-          color: #991b1b;
-          padding: 12px 16px;
-          border-radius: 8px;
-          margin-bottom: 16px;
-          font-size: 14px;
+          max-width: var(--shell-max);
+          margin: 0 auto;
+          padding: 24px;
         }
         .event-form {
-          background: var(--w);
-          border: 1px solid var(--border);
-          border-radius: 12px;
-          padding: 24px;
+          display: flex;
+          flex-direction: column;
+          gap: 24px;
         }
         .form-grid {
           display: grid;
@@ -260,40 +258,22 @@ export default function NewEventPage() {
           margin-bottom: 6px;
           font-size: 13px;
           font-weight: 500;
-          color: var(--ink);
+          color: var(--shell-ink);
         }
-        .form-group input, .form-group textarea {
-          width: 100%;
-          padding: 10px 14px;
-          border: 1px solid var(--border);
-          border-radius: 8px;
-          font-size: 14px;
-          background: var(--w);
-          color: var(--ink);
-          font-family: inherit;
-        }
-        .form-group input.error, .form-group textarea.error {
-          border-color: #ef4444;
-        }
-        .form-group input:focus, .form-group textarea:focus {
-          outline: none;
-          border-color: var(--primary);
-          box-shadow: 0 0 0 3px rgba(var(--primary-rgb), 0.15);
-        }
-        .form-group textarea {
-          resize: vertical;
-          min-height: 120px;
+        .shell-input.error,
+        .shell-textarea.error {
+          border-color: var(--shell-danger);
         }
         .field-hint {
           margin: 4px 0 0;
           font-size: 12px;
-          color: var(--muted-ink);
+          color: var(--shell-muted);
         }
         .error-message {
           display: block;
           margin-top: 4px;
           font-size: 12px;
-          color: #ef4444;
+          color: var(--shell-danger);
         }
         .checkbox-group {
           display: flex;
@@ -306,40 +286,21 @@ export default function NewEventPage() {
           cursor: pointer;
           font-size: 14px;
           font-weight: 400;
-          color: var(--ink);
+          color: var(--shell-ink);
         }
         .checkbox-label input {
           width: 18px;
           height: 18px;
-          accent-color: var(--primary);
+          accent-color: var(--shell-primary);
         }
         .form-actions {
           display: flex;
           justify-content: flex-end;
           gap: 12px;
-          margin-top: 24px;
+          margin-top: 8px;
           padding-top: 16px;
-          border-top: 1px solid var(--border);
+          border-top: 1px solid var(--shell-border);
         }
-        .btn {
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-          gap: 8px;
-          padding: 10px 20px;
-          border-radius: 8px;
-          font-size: 14px;
-          font-weight: 500;
-          border: none;
-          cursor: pointer;
-          transition: all 0.15s ease;
-          text-decoration: none;
-        }
-        .btn:disabled { opacity: 0.6; cursor: not-allowed; }
-        .btn-primary { background: var(--primary); color: #fff; }
-        .btn-primary:hover:not(:disabled) { filter: brightness(1.1); }
-        .btn-secondary { background: var(--muted); color: var(--ink); border: 1px solid var(--border); }
-        .btn-secondary:hover { background: var(--border); }
       `}</style>
     </div>
   );

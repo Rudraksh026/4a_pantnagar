@@ -2,9 +2,19 @@ import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth.js";
 import { connectDB } from "@/lib/db.js";
 import { User } from "@/models/User.js";
-import Link from "next/link";
-import DashboardSidebar from "./sidebar";
-import "./dashboard.css";
+import { getSettings } from "@/lib/content.js";
+import Shell from "../components/dashboard/Shell";
+import { LayoutDashboard, Users, Newspaper, Calendar, GalleryVertical, Video } from "lucide-react";
+import "../components/dashboard/shell.css";
+
+const ICON_NAV_ITEMS = [
+  { href: "/dashboard", label: "Dashboard", icon: <LayoutDashboard width="22" height="22" strokeWidth={2} />, disabled: false },
+  { href: "/dashboard/members", label: "Members", icon: <Users width="22" height="22" strokeWidth={2} />, disabled: true },
+  { href: "/dashboard/news", label: "Newsroom", icon: <Newspaper width="22" height="22" strokeWidth={2} />, disabled: true },
+  { href: "/dashboard/events", label: "Events", icon: <Calendar width="22" height="22" strokeWidth={2} />, disabled: true },
+  { href: "/dashboard/gallery", label: "Gallery", icon: <GalleryVertical width="22" height="22" strokeWidth={2} />, disabled: true },
+  { href: "/dashboard/videos", label: "Videos", icon: <Video width="22" height="22" strokeWidth={2} />, disabled: true },
+];
 
 export default async function DashboardLayout({ children }) {
   const session = await getSession();
@@ -25,28 +35,23 @@ export default async function DashboardLayout({ children }) {
     redirect("/?login=1");
   }
 
-  return (
-    <div className="dashboard-layout">
-      <header className="dashboard-header">
-        <Link href="/" className="header-brand">
-          4A Pantnagar
-        </Link>
-        <div className="header-user">
-          <span className="user-name">{user.name}</span>
-          <form action="/api/auth/logout" method="POST">
-            <button type="submit" className="btn btn-secondary logout-btn">
-              Logout
-            </button>
-          </form>
-        </div>
-      </header>
+  const settings = await getSettings();
 
-      <div className="dashboard-container">
-        <DashboardSidebar userName={user.name} />
-        <main className="dashboard-main" role="main">
-          {children}
-        </main>
-      </div>
-    </div>
+  const userWithAvatar = {
+    ...user,
+    name: user.name,
+    photoUrl: user.profile?.photoKey ? `/api/upload/${user.profile.photoKey}` : null,
+  };
+
+  return (
+    <Shell
+      settings={settings}
+      navItems={[]}
+      iconNavItems={ICON_NAV_ITEMS}
+      user={userWithAvatar}
+      isAdmin={false}
+    >
+      {children}
+    </Shell>
   );
 }

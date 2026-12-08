@@ -2,6 +2,9 @@
 
 import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
+import { PageHeader, Card, PillButton } from "../../components/dashboard/Card";
+import { Plus, Edit, Trash2, Search, ChevronLeft, ChevronRight } from "lucide-react";
+import "../../components/dashboard/shell.css";
 
 const PUBLISHED_OPTIONS = [
   { value: "", label: "All" },
@@ -128,12 +131,90 @@ export default function AdminEventsPage() {
   if (loading && events.length === 0) {
     return (
       <div className="admin-events">
-        <div className="page-header">
-          <h1>Events</h1>
-          <Link href="/admin/events/new" className="btn btn-primary">Create Event</Link>
+        <PageHeader
+          title="Events"
+          subtitle="Manage events"
+        >
+          <PillButton variant="blue" href="/admin/events/new" icon={<Plus width="16" height="16" strokeWidth={2} />}>
+            Create Event
+          </PillButton>
+        </PageHeader>
+        <Card>
+          <div className="table-container">
+            <table className="shell-table">
+              <thead>
+                <tr>
+                  <th>Title</th>
+                  <th>Date</th>
+                  <th>Venue</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {[1, 2, 3, 4, 5].map((i) => (
+                  <tr key={i}>
+                    <td><div className="skeleton" style={{ width: "200px", height: "16px" }} /></td>
+                    <td><div className="skeleton" style={{ width: "120px", height: "16px" }} /></td>
+                    <td><div className="skeleton" style={{ width: "150px", height: "16px" }} /></td>
+                    <td><div className="skeleton" style={{ width: "100px", height: "24px" }} /></td>
+                    <td><div className="skeleton" style={{ width: "100px", height: "24px" }} /></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      </div>
+    );
+  }
+
+  return (
+    <div className="admin-events">
+      <PageHeader
+        title="Events"
+        subtitle="Manage events"
+      >
+        <PillButton variant="blue" href="/admin/events/new" icon={<Plus width="16" height="16" strokeWidth={2} />}>
+          Create Event
+        </PillButton>
+      </PageHeader>
+
+      {error && <div className="shell-statusbanner rejected">{error}</div>}
+
+      <Card>
+        <div className="filters-bar">
+          <div className="filter-group search-group">
+            <div className="shell-search-input">
+              <Search className="shell-search-icon" aria-hidden="true" />
+              <input
+                type="search"
+                placeholder="Search events..."
+                value={filters.search}
+                onChange={(e) => handleFilterChange("search", e.target.value)}
+                aria-label="Search events"
+              />
+            </div>
+          </div>
+          <div className="filter-group">
+            <select value={filters.published} onChange={(e) => handleFilterChange("published", e.target.value)} className="shell-select">
+              {PUBLISHED_OPTIONS.map(opt => <option key={opt.value} value={opt.value}>{opt.label}</option>)}
+            </select>
+          </div>
+          <div className="filter-group">
+            <select value={filters.sort} onChange={(e) => handleFilterChange("sort", e.target.value)} className="shell-select">
+              <option value="-startDate">Date (Newest)</option>
+              <option value="startDate">Date (Oldest)</option>
+              <option value="title">Title (A-Z)</option>
+              <option value="-title">Title (Z-A)</option>
+            </select>
+          </div>
         </div>
+      </Card>
+
+      <Card>
         <div className="table-container">
-          <table>
+          <table className="shell-table">
             <thead>
               <tr>
                 <th>Title</th>
@@ -144,150 +225,97 @@ export default function AdminEventsPage() {
               </tr>
             </thead>
             <tbody>
-              {[1, 2, 3, 4, 5].map((i) => (
-                <tr key={i}>
-                  <td><div className="skeleton" style={{ width: "200px", height: "16px" }} /></td>
-                  <td><div className="skeleton" style={{ width: "120px", height: "16px" }} /></td>
-                  <td><div className="skeleton" style={{ width: "150px", height: "16px" }} /></td>
-                  <td><div className="skeleton" style={{ width: "100px", height: "24px" }} /></td>
-                  <td><div className="skeleton" style={{ width: "100px", height: "24px" }} /></td>
+              {events.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="empty-state">No events found</td>
                 </tr>
-              ))}
+              ) : (
+                events.map((event) => {
+                  const pending = pendingActions[event._id];
+                  return (
+                    <tr key={event._id}>
+                      <td>
+                        <div className="event-info">
+                          {event.coverUrl && (
+                            <img src={event.coverUrl} alt="" className="event-thumb" />
+                          )}
+                          <div>
+                            <strong>{event.title}</strong>
+                            {event.slug && <span className="event-slug">/{event.slug}</span>}
+                          </div>
+                        </div>
+                      </td>
+                      <td>
+                        <div>{formatDate(event.startDate)}</div>
+                        {event.endDate && event.endDate !== event.startDate && (
+                          <div className="event-end-date">– {formatDate(event.endDate)}</div>
+                        )}
+                      </td>
+                      <td>{event.venue || "—"}</td>
+                      <td>
+                        <label className="toggle-switch">
+                          <input
+                            type="checkbox"
+                            checked={event.isPublished}
+                            onChange={() => handlePublishToggle(event._id, event.isPublished)}
+                            disabled={!!pending && pending !== "deleting"}
+                          />
+                          <span className="toggle-slider"></span>
+                        </label>
+                        <span className={`status-label ${event.isPublished ? "published" : "draft"}`}>
+                          {pending === true ? "Publishing..." : pending === false ? "Unpublishing..." : (event.isPublished ? "Published" : "Draft")}
+                        </span>
+                      </td>
+                      <td>
+                        <div className="action-buttons">
+                          <Link href={`/admin/events/${event._id}/edit`}>
+                            <PillButton variant="gray" size="sm" icon={<Edit width="14" height="14" strokeWidth={2} />}>
+                              Edit
+                            </PillButton>
+                          </Link>
+                          <PillButton
+                            variant="red"
+                            size="sm"
+                            onClick={() => setShowDeleteModal(event._id)}
+                            disabled={!!pendingActions[event._id]}
+                            icon={<Trash2 width="14" height="14" strokeWidth={2} />}
+                          >
+                            {pendingActions[event._id] === "deleting" ? "Deleting..." : "Delete"}
+                          </PillButton>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
             </tbody>
           </table>
         </div>
-      </div>
-    );
-  }
-
-  return (
-    <div className="admin-events">
-      <div className="page-header">
-        <h1>Events</h1>
-        <Link href="/admin/events/new" className="btn btn-primary">Create Event</Link>
-      </div>
-
-      {error && <div className="error-banner">{error}</div>}
-
-      <div className="filters-bar">
-        <div className="filter-group">
-          <input
-            type="search"
-            placeholder="Search events..."
-            value={filters.search}
-            onChange={(e) => handleFilterChange("search", e.target.value)}
-            className="search-input"
-          />
-        </div>
-        <div className="filter-group">
-          <select value={filters.published} onChange={(e) => handleFilterChange("published", e.target.value)}>
-            {PUBLISHED_OPTIONS.map(opt => <option key={opt.value} value={opt.value}>{opt.label}</option>)}
-          </select>
-        </div>
-        <div className="filter-group">
-          <select value={filters.sort} onChange={(e) => handleFilterChange("sort", e.target.value)}>
-            <option value="-startDate">Date (Newest)</option>
-            <option value="startDate">Date (Oldest)</option>
-            <option value="title">Title (A-Z)</option>
-            <option value="-title">Title (Z-A)</option>
-          </select>
-        </div>
-      </div>
-
-      <div className="table-container">
-        <table>
-          <thead>
-            <tr>
-              <th>Title</th>
-              <th>Date</th>
-              <th>Venue</th>
-              <th>Status</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {events.length === 0 ? (
-              <tr>
-                <td colSpan={5} className="empty-state">No events found</td>
-              </tr>
-            ) : (
-              events.map((event) => {
-                const pending = pendingActions[event._id];
-                return (
-                  <tr key={event._id}>
-                    <td>
-                      <div className="event-info">
-                        {event.coverUrl && (
-                          <img src={event.coverUrl} alt="" className="event-thumb" />
-                        )}
-                        <div>
-                          <strong>{event.title}</strong>
-                          {event.slug && <span className="event-slug">/{event.slug}</span>}
-                        </div>
-                      </div>
-                    </td>
-                    <td>
-                      <div>{formatDate(event.startDate)}</div>
-                      {event.endDate && event.endDate !== event.startDate && (
-                        <div className="event-end-date">– {formatDate(event.endDate)}</div>
-                      )}
-                    </td>
-                    <td>{event.venue || "—"}</td>
-                    <td>
-                      <label className="toggle-switch">
-                        <input
-                          type="checkbox"
-                          checked={event.isPublished}
-                          onChange={() => handlePublishToggle(event._id, event.isPublished)}
-                          disabled={!!pending && pending !== "deleting"}
-                        />
-                        <span className="toggle-slider"></span>
-                      </label>
-                      <span className={`status-label ${event.isPublished ? "published" : "draft"}`}>
-                        {pending === true ? "Publishing..." : pending === false ? "Unpublishing..." : (event.isPublished ? "Published" : "Draft")}
-                      </span>
-                    </td>
-                    <td>
-                      <div className="action-buttons">
-                        <Link href={`/admin/events/${event._id}/edit`} className="btn btn-sm btn-secondary">
-                          Edit
-                        </Link>
-                        <button
-                          className="btn btn-sm btn-danger"
-                          onClick={() => setShowDeleteModal(event._id)}
-                          disabled={!!pendingActions[event._id]}
-                        >
-                          {pendingActions[event._id] === "deleting" ? "Deleting..." : "Delete"}
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })
-            )}
-          </tbody>
-        </table>
-      </div>
+      </Card>
 
       {pagination.totalPages > 1 && (
         <div className="pagination">
-          <button
-            className="btn btn-sm btn-secondary"
+          <PillButton
+            variant="gray"
+            size="sm"
             onClick={() => handlePageChange(pagination.page - 1)}
             disabled={pagination.page <= 1}
+            icon={<ChevronLeft width="14" height="14" strokeWidth={2} />}
           >
             Previous
-          </button>
+          </PillButton>
           <span className="pagination-info">
             Page {pagination.page} of {pagination.totalPages} ({pagination.total} total)
           </span>
-          <button
-            className="btn btn-sm btn-secondary"
+          <PillButton
+            variant="gray"
+            size="sm"
             onClick={() => handlePageChange(pagination.page + 1)}
             disabled={pagination.page >= pagination.totalPages}
+            icon={<ChevronRight width="14" height="14" strokeWidth={2} />}
           >
             Next
-          </button>
+          </PillButton>
         </div>
       )}
 
@@ -297,8 +325,8 @@ export default function AdminEventsPage() {
             <h3>Delete Event</h3>
             <p>Are you sure you want to delete this event? This action cannot be undone.</p>
             <div className="modal-actions">
-              <button className="btn btn-secondary" onClick={() => setShowDeleteModal(null)}>Cancel</button>
-              <button className="btn btn-danger" onClick={() => handleDelete(showDeleteModal)}>Delete</button>
+              <PillButton variant="gray" onClick={() => setShowDeleteModal(null)}>Cancel</PillButton>
+              <PillButton variant="red" onClick={() => handleDelete(showDeleteModal)}>Delete</PillButton>
             </div>
           </div>
         </div>
@@ -306,91 +334,98 @@ export default function AdminEventsPage() {
 
       <style jsx>{`
         .admin-events {
-          max-width: 1200px;
+          max-width: var(--shell-max);
+          margin: 0 auto;
+          padding: 24px;
         }
-        .page-header {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          margin-bottom: 24px;
+        .shell-search-input {
+          position: relative;
+          width: 100%;
         }
-        .page-header h1 {
-          margin: 0;
-          font-size: 24px;
-          font-weight: 700;
+        .shell-search-icon {
+          position: absolute;
+          left: 12px;
+          top: 50%;
+          transform: translateY(-50%);
+          width: 18px;
+          height: 18px;
+          stroke-width: 2;
+          color: var(--shell-muted);
+          pointer-events: none;
         }
-        .error-banner {
-          background: #fef2f2;
-          border: 1px solid #fecaca;
-          color: #991b1b;
-          padding: 12px 16px;
+        .shell-search-input input {
+          width: 100%;
+          padding: 10px 14px 10px 40px;
+          border: 1px solid var(--shell-border);
           border-radius: 8px;
-          margin-bottom: 16px;
           font-size: 14px;
+          background: var(--shell-card);
+          color: var(--shell-ink);
+        }
+        .shell-search-input input:focus {
+          outline: none;
+          border-color: var(--shell-primary);
+          box-shadow: 0 0 0 3px rgba(var(--shell-primary-rgb), 0.15);
         }
         .filters-bar {
           display: flex;
           gap: 16px;
           flex-wrap: wrap;
-          margin-bottom: 20px;
           padding: 16px;
-          background: var(--w);
-          border: 1px solid var(--border);
-          border-radius: 12px;
         }
         .filter-group {
           flex: 1;
           min-width: 180px;
         }
-        .search-input, select {
+        .search-group {
+          flex: 2;
+          min-width: 280px;
+        }
+        .shell-select {
           width: 100%;
           padding: 10px 14px;
-          border: 1px solid var(--border);
+          border: 1px solid var(--shell-border);
           border-radius: 8px;
           font-size: 14px;
-          background: var(--w);
-          color: var(--ink);
+          background: var(--shell-card);
+          color: var(--shell-ink);
         }
-        .search-input:focus, select:focus {
+        .shell-select:focus {
           outline: none;
-          border-color: var(--primary);
-          box-shadow: 0 0 0 3px rgba(var(--primary-rgb), 0.15);
+          border-color: var(--shell-primary);
+          box-shadow: 0 0 0 3px rgba(var(--shell-primary-rgb), 0.15);
         }
         .table-container {
-          background: var(--w);
-          border: 1px solid var(--border);
-          border-radius: 12px;
-          overflow: hidden;
+          overflow-x: auto;
         }
-        table {
+        .shell-table {
           width: 100%;
           border-collapse: collapse;
         }
-        th, td {
+        .shell-table th,
+        .shell-table td {
           padding: 14px 16px;
           text-align: left;
-          border-bottom: 1px solid var(--border);
+          border-bottom: 1px solid var(--shell-border);
+          font-size: 14px;
         }
-        th {
-          background: var(--muted);
+        .shell-table th {
+          background: var(--shell-bg);
           font-weight: 600;
           font-size: 12px;
           text-transform: uppercase;
           letter-spacing: 0.5px;
-          color: var(--muted-ink);
+          color: var(--shell-muted);
         }
-        td {
-          font-size: 14px;
-        }
-        tr:last-child td {
+        .shell-table tr:last-child td {
           border-bottom: none;
         }
-        tr:hover td {
-          background: var(--muted);
+        .shell-table tr:hover td {
+          background: var(--shell-bg);
         }
         .empty-state {
           text-align: center;
-          color: var(--muted-ink);
+          color: var(--shell-muted);
           padding: 48px !important;
         }
         .event-info {
@@ -403,17 +438,18 @@ export default function AdminEventsPage() {
           height: 50px;
           object-fit: cover;
           border-radius: 6px;
+          flex-shrink: 0;
         }
         .event-slug {
           display: block;
           font-size: 12px;
-          color: var(--muted-ink);
+          color: var(--shell-muted);
           font-weight: 400;
           margin-top: 2px;
         }
         .event-end-date {
           font-size: 12px;
-          color: var(--muted-ink);
+          color: var(--shell-muted);
           margin-top: 2px;
         }
         .toggle-switch {
@@ -432,7 +468,7 @@ export default function AdminEventsPage() {
           position: absolute;
           cursor: pointer;
           top: 0; left: 0; right: 0; bottom: 0;
-          background-color: #e5e7eb;
+          background-color: var(--shell-border);
           transition: 0.2s;
           border-radius: 24px;
         }
@@ -449,7 +485,7 @@ export default function AdminEventsPage() {
           box-shadow: 0 1px 3px rgba(0,0,0,0.2);
         }
         .toggle-switch input:checked + .toggle-slider {
-          background-color: var(--primary);
+          background-color: var(--shell-primary);
         }
         .toggle-switch input:checked + .toggle-slider:before {
           transform: translateX(20px);
@@ -468,28 +504,6 @@ export default function AdminEventsPage() {
           display: flex;
           gap: 8px;
         }
-        .btn {
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-          gap: 8px;
-          padding: 8px 16px;
-          border-radius: 8px;
-          font-size: 13px;
-          font-weight: 500;
-          border: none;
-          cursor: pointer;
-          transition: all 0.15s ease;
-          text-decoration: none;
-        }
-        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
-        .btn-sm { padding: 6px 12px; font-size: 12px; }
-        .btn-primary { background: var(--primary); color: #fff; }
-        .btn-primary:hover:not(:disabled) { filter: brightness(1.1); }
-        .btn-danger { background: #ef4444; color: #fff; }
-        .btn-danger:hover:not(:disabled) { filter: brightness(1.1); }
-        .btn-secondary { background: var(--muted); color: var(--ink); border: 1px solid var(--border); }
-        .btn-secondary:hover:not(:disabled) { background: var(--border); }
         .pagination {
           display: flex;
           align-items: center;
@@ -499,7 +513,7 @@ export default function AdminEventsPage() {
           padding: 16px;
         }
         .pagination-info {
-          color: var(--muted-ink);
+          color: var(--shell-muted);
           font-size: 14px;
         }
         .modal-overlay {
@@ -513,7 +527,7 @@ export default function AdminEventsPage() {
           padding: 24px;
         }
         .modal {
-          background: var(--w);
+          background: var(--shell-card);
           border-radius: 12px;
           padding: 24px;
           max-width: 400px;
@@ -526,7 +540,7 @@ export default function AdminEventsPage() {
         }
         .modal p {
           margin: 0 0 24px;
-          color: var(--muted-ink);
+          color: var(--shell-muted);
         }
         .modal-actions {
           display: flex;
@@ -534,7 +548,7 @@ export default function AdminEventsPage() {
           gap: 12px;
         }
         .skeleton {
-          background: linear-gradient(90deg, var(--muted) 25%, var(--border) 50%, var(--muted) 75%);
+          background: linear-gradient(90deg, var(--shell-muted) 25%, var(--shell-border) 50%, var(--shell-muted) 75%);
           background-size: 200% 100%;
           animation: shimmer 1.5s infinite;
           border-radius: 4px;

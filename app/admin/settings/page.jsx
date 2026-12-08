@@ -1,17 +1,16 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { PageHeader, Card, PillButton } from "../../components/dashboard/Card";
+import { ChevronLeft } from "lucide-react";
+import "../../components/dashboard/shell.css";
 
-const SOCIAL_FIELDS = [
-  { key: "facebook", label: "Facebook", placeholder: "https://facebook.com/..." },
-  { key: "instagram", label: "Instagram", placeholder: "https://instagram.com/..." },
-  { key: "linkedin", label: "LinkedIn", placeholder: "https://linkedin.com/..." },
-  { key: "youtube", label: "YouTube", placeholder: "https://youtube.com/..." },
-  { key: "x", label: "X (Twitter)", placeholder: "https://x.com/..." },
-];
-
-export default function AdminSettingsPage() {
-  const [settings, setSettings] = useState({
+export default function SettingsPage() {
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState(null);
+  const [success, setSuccess] = useState(null);
+  const [formData, setFormData] = useState({
     siteName: "",
     tagline: "",
     logoUrl: "",
@@ -19,65 +18,108 @@ export default function AdminSettingsPage() {
     contactEmail: "",
     contactPhone: "",
     address: "",
-    socials: {},
+    socials: {
+      facebook: "",
+      instagram: "",
+      linkedin: "",
+      youtube: "",
+      x: "",
+    },
   });
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [message, setMessage] = useState(null);
+  const [errors, setErrors] = useState({});
 
   useEffect(() => {
-    async function fetchSettings() {
-      try {
-        const res = await fetch("/api/admin/settings", { credentials: "include" });
-        const data = await res.json();
-        if (res.ok && data.settings) {
-          setSettings(data.settings);
-        }
-      } catch (err) {
-        console.error("Failed to load settings:", err);
-      } finally {
-        setLoading(false);
-      }
-    }
     fetchSettings();
   }, []);
 
-  const handleChange = (field, value) => {
-    setSettings(prev => ({
-      ...prev,
-      [field]: value,
-    }));
+  const fetchSettings = async () => {
+    try {
+      const res = await fetch("/api/admin/settings", { credentials: "include" });
+      if (res.ok) {
+        const data = await res.json();
+        setFormData(data);
+      } else if (res.status === 401) {
+        window.location.href = "/?login=1";
+      }
+    } catch {
+      setError("Failed to load settings");
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const handleSocialChange = (key, value) => {
-    setSettings(prev => ({
-      ...prev,
-      socials: { ...prev.socials, [key]: value },
-    }));
+  const handleChange = (field, value) => {
+    setFormData((prev) => {
+      if (field.startsWith("socials.")) {
+        const key = field.split(".")[1];
+        return { ...prev, socials: { ...prev.socials, [key]: value } };
+      }
+      return { ...prev, [field]: value };
+    });
+    if (errors[field]) {
+      setErrors((prev) => ({ ...prev, [field]: null }));
+    }
+  };
+
+  const validateForm = () => {
+    const newErrors = {};
+    if (!formData.siteName.trim()) newErrors.siteName = "Site name is required";
+    if (formData.logoUrl && !isValidUrl(formData.logoUrl)) newErrors.logoUrl = "Invalid URL";
+    if (formData.contactEmail && !isValidEmail(formData.contactEmail)) newErrors.contactEmail = "Invalid email";
+    Object.keys(formData.socials).forEach((key) => {
+      if (formData.socials[key] && !isValidUrl(formData.socials[key])) {
+        newErrors[`socials.${key}`] = "Invalid URL";
+      }
+    });
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
+
+  const isValidUrl = (url) => {
+    try {
+      new URL(url);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  const isValidEmail = (email) => {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setSaving(true);
-    setMessage(null);
+    setError(null);
+    setSuccess(null);
 
+    if (!validateForm()) return;
+
+    setSaving(true);
     try {
       const res = await fetch("/api/admin/settings", {
-        method: "PATCH",
+        method: "PUT",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
-        body: JSON.stringify(settings),
+        body: JSON.stringify(formData),
       });
       const data = await res.json();
       if (res.ok) {
-        setMessage({ type: "success", text: "Settings saved successfully" });
-        setSettings(data.settings);
+        setSuccess("Settings saved successfully");
       } else {
-        setMessage({ type: "error", text: data.error || "Failed to save settings" });
+        if (res.status === 400 && data.details) {
+          const fieldErrors = {};
+          Object.keys(data.details).forEach((key) => {
+            if (data.details[key].length > 0) {
+              fieldErrors[key] = data.details[key][0];
+            }
+          });
+          setErrors(fieldErrors);
+        }
+        setError(data.error || "Failed to save settings");
       }
-    } catch (err) {
-      setMessage({ type: "error", text: "Failed to save settings" });
-      console.error(err);
+    } catch {
+      setError("Failed to save settings");
     } finally {
       setSaving(false);
     }
@@ -86,254 +128,282 @@ export default function AdminSettingsPage() {
   if (loading) {
     return (
       <div className="admin-settings">
-        <div className="page-header">
-          <h1>Settings</h1>
-        </div>
-        <div className="settings-form loading">
-          {[1, 2, 3, 4, 5].map((i) => (
-            <div key={i} className="form-group skeleton"></div>
-          ))}
-        </div>
+        <PageHeader
+          title="Settings"
+          subtitle="Configure site-wide settings"
+        />
+        <Card>
+          <div className="skeleton" style={{ height: "200px", borderRadius: "var(--shell-radius)" }} />
+        </Card>
       </div>
     );
   }
 
   return (
     <div className="admin-settings">
-      <div className="page-header">
-        <h1>Settings</h1>
-      </div>
+      <PageHeader
+        title="Settings"
+        subtitle="Configure site-wide settings"
+      />
 
-      {message && (
-        <div className={`message-banner ${message.type}`}>
-          {message.text}
-        </div>
-      )}
+      {error && <div className="shell-statusbanner rejected">{error}</div>}
+      {success && <div className="shell-statusbanner approved">{success}</div>}
 
-      <form onSubmit={handleSubmit} className="settings-form">
-        <section className="settings-section">
-          <h2>General</h2>
-          <div className="form-grid">
+      <form onSubmit={handleSubmit}>
+        <Card>
+          <div className="card-header">
+            <h2>General Settings</h2>
+          </div>
+          <div className="card-body">
             <div className="form-group">
               <label htmlFor="siteName">Site Name *</label>
               <input
                 type="text"
                 id="siteName"
-                value={settings.siteName}
+                value={formData.siteName}
                 onChange={(e) => handleChange("siteName", e.target.value)}
-                required
+                className={`shell-input ${errors.siteName ? "error" : ""}`}
+                disabled={saving}
               />
+              {errors.siteName && <span className="field-error">{errors.siteName}</span>}
             </div>
+
             <div className="form-group">
               <label htmlFor="tagline">Tagline</label>
               <input
                 type="text"
                 id="tagline"
-                value={settings.tagline}
+                value={formData.tagline}
                 onChange={(e) => handleChange("tagline", e.target.value)}
+                placeholder="A short tagline for the site"
+                className="shell-input"
+                disabled={saving}
               />
             </div>
+
             <div className="form-group">
               <label htmlFor="logoUrl">Logo URL</label>
               <input
                 type="url"
                 id="logoUrl"
-                value={settings.logoUrl}
+                value={formData.logoUrl}
                 onChange={(e) => handleChange("logoUrl", e.target.value)}
                 placeholder="https://example.com/logo.png"
+                className={`shell-input ${errors.logoUrl ? "error" : ""}`}
+                disabled={saving}
               />
+              {errors.logoUrl && <span className="field-error">{errors.logoUrl}</span>}
+              <p className="field-hint">Full URL to the site logo (optional)</p>
             </div>
-            <div className="form-group full-width">
+
+            <div className="form-group">
               <label htmlFor="footerText">Footer Text</label>
               <textarea
                 id="footerText"
-                value={settings.footerText}
+                value={formData.footerText}
                 onChange={(e) => handleChange("footerText", e.target.value)}
                 rows={3}
+                placeholder="Copyright notice, etc."
+                className="shell-textarea"
+                disabled={saving}
               />
             </div>
-          </div>
-        </section>
 
-        <section className="settings-section">
-          <h2>Contact Information</h2>
-          <div className="form-grid">
-            <div className="form-group">
-              <label htmlFor="contactEmail">Contact Email</label>
-              <input
-                type="email"
-                id="contactEmail"
-                value={settings.contactEmail}
-                onChange={(e) => handleChange("contactEmail", e.target.value)}
-              />
+            <div className="form-row">
+              <div className="form-group">
+                <label htmlFor="contactEmail">Contact Email</label>
+                <input
+                  type="email"
+                  id="contactEmail"
+                  value={formData.contactEmail}
+                  onChange={(e) => handleChange("contactEmail", e.target.value)}
+                  className={`shell-input ${errors.contactEmail ? "error" : ""}`}
+                  disabled={saving}
+                />
+                {errors.contactEmail && <span className="field-error">{errors.contactEmail}</span>}
+              </div>
+              <div className="form-group">
+                <label htmlFor="contactPhone">Contact Phone</label>
+                <input
+                  type="text"
+                  id="contactPhone"
+                  value={formData.contactPhone}
+                  onChange={(e) => handleChange("contactPhone", e.target.value)}
+                  placeholder="+91 XXXXXXXXXX"
+                  className="shell-input"
+                  disabled={saving}
+                />
+              </div>
             </div>
+
             <div className="form-group">
-              <label htmlFor="contactPhone">Contact Phone</label>
-              <input
-                type="tel"
-                id="contactPhone"
-                value={settings.contactPhone}
-                onChange={(e) => handleChange("contactPhone", e.target.value)}
-              />
-            </div>
-            <div className="form-group full-width">
               <label htmlFor="address">Address</label>
               <textarea
                 id="address"
-                value={settings.address}
+                value={formData.address}
                 onChange={(e) => handleChange("address", e.target.value)}
-                rows={3}
+                rows={2}
+                placeholder="Institute address"
+                className="shell-textarea"
+                disabled={saving}
               />
             </div>
           </div>
-        </section>
+        </Card>
 
-        <section className="settings-section">
-          <h2>Social Links</h2>
-          <p className="section-desc">Enter full URLs for each social platform. Leave blank to hide.</p>
-          <div className="form-grid social-grid">
-            {SOCIAL_FIELDS.map((field) => (
-              <div key={field.key} className="form-group">
-                <label htmlFor={`social-${field.key}`}>{field.label}</label>
+        <Card>
+          <div className="card-header">
+            <h2>Social Media Links</h2>
+          </div>
+          <div className="card-body">
+            <div className="form-row">
+              <div className="form-group">
+                <label htmlFor="facebook">Facebook</label>
                 <input
                   type="url"
-                  id={`social-${field.key}`}
-                  value={settings.socials?.[field.key] || ""}
-                  onChange={(e) => handleSocialChange(field.key, e.target.value)}
-                  placeholder={field.placeholder}
+                  id="facebook"
+                  value={formData.socials.facebook}
+                  onChange={(e) => handleChange("socials.facebook", e.target.value)}
+                  placeholder="https://facebook.com/..."
+                  className={`shell-input ${errors["socials.facebook"] ? "error" : ""}`}
+                  disabled={saving}
                 />
+                {errors["socials.facebook"] && <span className="field-error">{errors["socials.facebook"]}</span>}
               </div>
-            ))}
-          </div>
-        </section>
+              <div className="form-group">
+                <label htmlFor="instagram">Instagram</label>
+                <input
+                  type="url"
+                  id="instagram"
+                  value={formData.socials.instagram}
+                  onChange={(e) => handleChange("socials.instagram", e.target.value)}
+                  placeholder="https://instagram.com/..."
+                  className={`shell-input ${errors["socials.instagram"] ? "error" : ""}`}
+                  disabled={saving}
+                />
+                {errors["socials.instagram"] && <span className="field-error">{errors["socials.instagram"]}</span>}
+              </div>
+            </div>
+            <div className="form-row">
+              <div className="form-group">
+                <label htmlFor="linkedin">LinkedIn</label>
+                <input
+                  type="url"
+                  id="linkedin"
+                  value={formData.socials.linkedin}
+                  onChange={(e) => handleChange("socials.linkedin", e.target.value)}
+                  placeholder="https://linkedin.com/..."
+                  className={`shell-input ${errors["socials.linkedin"] ? "error" : ""}`}
+                  disabled={saving}
+                />
+                {errors["socials.linkedin"] && <span className="field-error">{errors["socials.linkedin"]}</span>}
+              </div>
+              <div className="form-group">
+                <label htmlFor="youtube">YouTube</label>
+                <input
+                  type="url"
+                  id="youtube"
+                  value={formData.socials.youtube}
+                  onChange={(e) => handleChange("socials.youtube", e.target.value)}
+                  placeholder="https://youtube.com/..."
+                  className={`shell-input ${errors["socials.youtube"] ? "error" : ""}`}
+                  disabled={saving}
+                />
+                {errors["socials.youtube"] && <span className="field-error">{errors["socials.youtube"]}</span>}
+              </div>
+            </div>
+            <div className="form-group">
+              <label htmlFor="x">X (Twitter)</label>
+              <input
+                type="url"
+                id="x"
+                value={formData.socials.x}
+                onChange={(e) => handleChange("socials.x", e.target.value)}
+                placeholder="https://x.com/..."
+                className={`shell-input ${errors["socials.x"] ? "error" : ""}`}
+                disabled={saving}
+              />
+              {errors["socials.x"] && <span className="field-error">{errors["socials.x"]}</span>}
+            </div>
 
-        <div className="form-actions">
-          <button type="submit" className="btn btn-primary" disabled={saving}>
-            {saving ? "Saving..." : "Save Settings"}
-          </button>
-        </div>
+            <div className="form-actions">
+              <PillButton variant="blue" type="submit" disabled={saving} loading={saving}>
+                {saving ? "Saving..." : "Save Settings"}
+              </PillButton>
+            </div>
+          </div>
+        </Card>
       </form>
 
       <style jsx>{`
         .admin-settings {
-          max-width: 900px;
-        }
-        .page-header {
-          margin-bottom: 24px;
-        }
-        .page-header h1 {
-          margin: 0;
-          font-size: 24px;
-          font-weight: 700;
-        }
-        .message-banner {
-          padding: 12px 16px;
-          border-radius: 8px;
-          margin-bottom: 24px;
-          font-size: 14px;
-        }
-        .message-banner.success {
-          background: #dcfce7;
-          border: 1px solid #86efac;
-          color: #166534;
-        }
-        .message-banner.error {
-          background: #fef2f2;
-          border: 1px solid #fecaca;
-          color: #991b1b;
-        }
-        .settings-form {
-          background: var(--w);
-          border: 1px solid var(--border);
-          border-radius: 12px;
+          max-width: var(--shell-max);
+          margin: 0 auto;
           padding: 24px;
         }
-        .settings-section {
-          margin-bottom: 32px;
-          padding-bottom: 24px;
-          border-bottom: 1px solid var(--border);
+        .card-header {
+          padding: 20px 24px;
+          border-bottom: 1px solid var(--shell-border);
+          background: var(--shell-bg);
         }
-        .settings-section:last-of-type {
-          border-bottom: none;
-          margin-bottom: 0;
-          padding-bottom: 0;
-        }
-        .settings-section h2 {
-          margin: 0 0 8px;
-          font-size: 16px;
+        .card-header h2 {
+          margin: 0;
+          font-size: 18px;
           font-weight: 600;
-          color: var(--ink);
+          color: var(--shell-ink);
         }
-        .section-desc {
-          margin: 0 0 16px;
-          font-size: 13px;
-          color: var(--muted-ink);
+        .card-body {
+          padding: 24px;
         }
-        .form-grid {
-          display: grid;
-          grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-          gap: 16px;
-        }
-        .form-group.full-width {
-          grid-column: 1 / -1;
-        }
-        .social-grid {
-          grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        .form-group {
+          display: flex;
+          flex-direction: column;
+          gap: 6px;
         }
         .form-group label {
-          display: block;
-          margin-bottom: 6px;
           font-size: 13px;
           font-weight: 500;
-          color: var(--ink);
+          color: var(--shell-ink);
         }
-        .form-group input, .form-group textarea {
-          width: 100%;
-          padding: 10px 14px;
-          border: 1px solid var(--border);
-          border-radius: 8px;
-          font-size: 14px;
-          background: var(--w);
-          color: var(--ink);
-          font-family: inherit;
+        .shell-input.error,
+        .shell-textarea.error {
+          border-color: var(--shell-danger);
         }
-        .form-group input:focus, .form-group textarea:focus {
-          outline: none;
-          border-color: var(--primary);
-          box-shadow: 0 0 0 3px rgba(var(--primary-rgb), 0.15);
+        .shell-input.error:focus,
+        .shell-textarea.error:focus {
+          box-shadow: 0 0 0 3px rgba(var(--shell-danger-rgb), 0.15);
         }
-        .form-group textarea {
-          resize: vertical;
-          min-height: 80px;
+        .field-error {
+          font-size: 12px;
+          color: var(--shell-danger);
+          min-height: 16px;
+        }
+        .field-hint {
+          font-size: 12px;
+          color: var(--shell-muted);
+        }
+        .form-row {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 16px;
+        }
+        @media (max-width: 600px) {
+          .form-row {
+            grid-template-columns: 1fr;
+          }
         }
         .form-actions {
           display: flex;
-          justify-content: flex-end;
-          padding-top: 16px;
-          border-top: 1px solid var(--border);
+          gap: 12px;
+          margin-top: 24px;
+          padding-top: 24px;
+          border-top: 1px solid var(--shell-border);
         }
-        .btn {
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-          gap: 8px;
-          padding: 10px 20px;
-          border-radius: 8px;
-          font-size: 14px;
-          font-weight: 500;
-          border: none;
-          cursor: pointer;
-          transition: all 0.15s ease;
-        }
-        .btn:disabled { opacity: 0.6; cursor: not-allowed; }
-        .btn-primary { background: var(--primary); color: #fff; }
-        .btn-primary:hover:not(:disabled) { filter: brightness(1.1); }
         .skeleton {
-          background: linear-gradient(90deg, var(--muted) 25%, var(--border) 50%, var(--muted) 75%);
+          background: linear-gradient(90deg, var(--shell-muted) 25%, var(--shell-border) 50%, var(--shell-muted) 75%);
           background-size: 200% 100%;
           animation: shimmer 1.5s infinite;
-          border-radius: 8px;
-          height: 70px;
+          border-radius: 4px;
         }
         @keyframes shimmer {
           0% { background-position: 200% 0; }

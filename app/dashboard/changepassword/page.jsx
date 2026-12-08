@@ -1,6 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { PageHeader, Card, PillButton } from "../../components/dashboard/Card";
+import { ChevronLeft, Eye, EyeOff } from "lucide-react";
+import "../../components/dashboard/shell.css";
 
 export default function ChangePasswordPage() {
   const [loading, setLoading] = useState(false);
@@ -96,29 +99,36 @@ export default function ChangePasswordPage() {
   };
 
   return (
-    <div className="dashboard-page">
-      <div className="page-header">
-        <h1>Change Password</h1>
-        <p className="subtitle">Update your account password</p>
-      </div>
+    <div className="shell-container">
+      <PageHeader
+        title="Change Password"
+        subtitle="Update your account password"
+      >
+        <Link href="/dashboard">
+          <PillButton variant="gray" icon={<ChevronLeft width="16" height="16" strokeWidth={2} />}>
+            Back
+          </PillButton>
+        </Link>
+      </PageHeader>
 
-      {error && <div className="error-message">{error}</div>}
-      {success && <div className="success-message">{success}</div>}
+      {error && <div className="shell-statusbanner rejected">{error}</div>}
+      {success && <div className="shell-statusbanner approved">{success}</div>}
 
-      <div className="card" style={{ maxWidth: "500px" }}>
-        <div className="card-body">
+      <Card style={{ maxWidth: "500px" }}>
+        <div className="shell-card-body">
           <form onSubmit={handleSubmit}>
-            <div className="form-group">
-              <label htmlFor="currentPassword">Current Password *</label>
-              <div className="password-wrapper">
+            <div className="form-group" style={{ display: "flex", flexDirection: "column", gap: "6px", marginBottom: "20px" }}>
+              <label htmlFor="currentPassword" style={{ fontSize: "13px", fontWeight: "500", color: "var(--shell-ink)" }}>Current Password *</label>
+              <div className="password-wrapper" style={{ position: "relative" }}>
                 <input
                   type={showCurrent ? "text" : "password"}
                   id="currentPassword"
                   value={formData.currentPassword}
                   onChange={(e) => handleChange("currentPassword", e.target.value)}
                   autoComplete="current-password"
-                  className={errors.currentPassword ? "error" : ""}
+                  className={`shell-input ${errors.currentPassword ? "error" : ""}`}
                   disabled={loading}
+                  style={{ paddingRight: "48px" }}
                 />
                 <button
                   type="button"
@@ -126,24 +136,26 @@ export default function ChangePasswordPage() {
                   onClick={() => setShowCurrent(!showCurrent)}
                   aria-label={showCurrent ? "Hide password" : "Show password"}
                   disabled={loading}
+                  style={{ position: "absolute", right: "12px", top: "50%", transform: "translateY(-50%)", background: "none", border: "none", cursor: "pointer", color: "var(--shell-muted)", fontSize: "18px", padding: "4px", display: "flex", alignItems: "center", justifyContent: "center" }}
                 >
-                  {showCurrent ? "🙈" : "👁️"}
+                  {showCurrent ? <EyeOff width="20" height="20" strokeWidth={2} /> : <Eye width="20" height="20" strokeWidth={2} />}
                 </button>
               </div>
-              {errors.currentPassword && <span className="field-error">{errors.currentPassword}</span>}
+              {errors.currentPassword && <span className="field-error" style={{ fontSize: "12px", color: "var(--shell-danger)", minHeight: "16px" }}>{errors.currentPassword}</span>}
             </div>
 
-            <div className="form-group">
-              <label htmlFor="newPassword">New Password *</label>
-              <div className="password-wrapper">
+            <div className="form-group" style={{ display: "flex", flexDirection: "column", gap: "6px", marginBottom: "20px" }}>
+              <label htmlFor="newPassword" style={{ fontSize: "13px", fontWeight: "500", color: "var(--shell-ink)" }}>New Password *</label>
+              <div className="password-wrapper" style={{ position: "relative" }}>
                 <input
                   type={showNew ? "text" : "password"}
                   id="newPassword"
                   value={formData.newPassword}
                   onChange={(e) => handleChange("newPassword", e.target.value)}
                   autoComplete="new-password"
-                  className={errors.newPassword ? "error" : ""}
+                  className={`shell-input ${errors.newPassword ? "error" : ""}`}
                   disabled={loading}
+                  style={{ paddingRight: "48px" }}
                 />
                 <button
                   type="button"
@@ -151,27 +163,29 @@ export default function ChangePasswordPage() {
                   onClick={() => setShowNew(!showNew)}
                   aria-label={showNew ? "Hide password" : "Show password"}
                   disabled={loading}
+                  style={{ position: "absolute", right: "12px", top: "50%", transform: "translateY(-50%)", background: "none", border: "none", cursor: "pointer", color: "var(--shell-muted)", fontSize: "18px", padding: "4px", display: "flex", alignItems: "center", justifyContent: "center" }}
                 >
-                  {showNew ? "🙈" : "👁️"}
+                  {showNew ? <EyeOff width="20" height="20" strokeWidth={2} /> : <Eye width="20" height="20" strokeWidth={2} />}
                 </button>
               </div>
-              {errors.newPassword && <span className="field-error">{errors.newPassword}</span>}
-              <p className="field-hint">
+              {errors.newPassword && <span className="field-error" style={{ fontSize: "12px", color: "var(--shell-danger)", minHeight: "16px" }}>{errors.newPassword}</span>}
+              <p className="field-hint" style={{ fontSize: "12px", color: "var(--shell-muted)", marginTop: "4px" }}>
                 Must be at least 8 characters with uppercase, lowercase, and number
               </p>
             </div>
 
-            <div className="form-group">
-              <label htmlFor="confirmPassword">Confirm New Password *</label>
-              <div className="password-wrapper">
+            <div className="form-group" style={{ display: "flex", flexDirection: "column", gap: "6px", marginBottom: "24px" }}>
+              <label htmlFor="confirmPassword" style={{ fontSize: "13px", fontWeight: "500", color: "var(--shell-ink)" }}>Confirm New Password *</label>
+              <div className="password-wrapper" style={{ position: "relative" }}>
                 <input
                   type={showConfirm ? "text" : "password"}
                   id="confirmPassword"
                   value={formData.confirmPassword}
                   onChange={(e) => handleChange("confirmPassword", e.target.value)}
                   autoComplete="new-password"
-                  className={errors.confirmPassword ? "error" : ""}
+                  className={`shell-input ${errors.confirmPassword ? "error" : ""}`}
                   disabled={loading}
+                  style={{ paddingRight: "48px" }}
                 />
                 <button
                   type="button"
@@ -179,64 +193,38 @@ export default function ChangePasswordPage() {
                   onClick={() => setShowConfirm(!showConfirm)}
                   aria-label={showConfirm ? "Hide password" : "Show password"}
                   disabled={loading}
+                  style={{ position: "absolute", right: "12px", top: "50%", transform: "translateY(-50%)", background: "none", border: "none", cursor: "pointer", color: "var(--shell-muted)", fontSize: "18px", padding: "4px", display: "flex", alignItems: "center", justifyContent: "center" }}
                 >
-                  {showConfirm ? "🙈" : "👁️"}
+                  {showConfirm ? <EyeOff width="20" height="20" strokeWidth={2} /> : <Eye width="20" height="20" strokeWidth={2} />}
                 </button>
               </div>
-              {errors.confirmPassword && <span className="field-error">{errors.confirmPassword}</span>}
+              {errors.confirmPassword && <span className="field-error" style={{ fontSize: "12px", color: "var(--shell-danger)", minHeight: "16px" }}>{errors.confirmPassword}</span>}
             </div>
 
-            <div className="form-actions">
-              <button type="submit" className="btn btn-primary" disabled={loading}>
+            <div className="form-actions" style={{ display: "flex", justifyContent: "flex-end" }}>
+              <PillButton variant="blue" type="submit" disabled={loading} loading={loading}>
                 {loading ? "Changing..." : "Change Password"}
-              </button>
+              </PillButton>
             </div>
           </form>
         </div>
-      </div>
+      </Card>
 
       <style jsx>{`
-        .dashboard-page {
-          max-width: var(--max);
+        .shell-container {
+          max-width: var(--shell-max);
           margin: 0 auto;
           padding: 24px;
         }
-        .page-header {
-          margin-bottom: 24px;
+        .shell-input.error {
+          border-color: var(--shell-danger);
         }
-        .page-header h1 {
-          margin: 0 0 8px;
-          font-size: clamp(28px, 4vw, 36px);
-          font-weight: 600;
-          color: var(--ink);
-        }
-        .subtitle {
-          color: var(--muted-ink);
-          font-size: 15px;
-        }
-        .password-wrapper {
-          position: relative;
-        }
-        .password-wrapper input {
-          padding-right: 48px;
-        }
-        .password-toggle {
-          position: absolute;
-          right: 12px;
-          top: 50%;
-          transform: translateY(-50%);
-          background: none;
-          border: none;
-          cursor: pointer;
-          color: var(--muted-ink);
-          font-size: 18px;
-          padding: 4px;
-          display: flex;
-          align-items: center;
-          justify-content: center;
+        .field-hint {
+          font-size: 12px;
+          color: var(--shell-muted);
         }
         .password-toggle:hover {
-          color: var(--ink);
+          color: var(--shell-ink);
         }
         .password-toggle:disabled {
           opacity: 0.5;

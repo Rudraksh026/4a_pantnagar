@@ -1,56 +1,12 @@
-"use client";
+import { getBanners, getNav, getSettings } from "@/lib/content.js";
+import HomeShell from "./HomeShell";
 
-import { useRef, useEffect } from "react";
-import Header from "./components/layout/Header";
-import Footer from "./components/layout/Footer";
-import AuthDialog from "./components/shared/AuthDialog";
-import AlumniSection from "./components/sections/AlumniSection";
-import EventsSection from "./components/sections/EventsSection";
-import GallerySection from "./components/sections/GallerySection";
-import HeroCarousel from "./components/sections/HeroCarousel";
-import HeroSection from "./components/sections/HeroSection";
-import LeadershipSection from "./components/sections/LeadershipSection";
-import ResourcesSection from "./components/sections/ResourcesSection";
-import UniversitySection from "./components/sections/UniversitySection";
+export default async function Home() {
+  const [banners, nav, settings] = await Promise.all([
+    getBanners(),
+    getNav(),
+    getSettings(),
+  ]);
 
-export default function Home() {
-  const registrationDialog = useRef(null);
-  const loginDialog = useRef(null);
-
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    if (params.get("login") === "1") {
-      loginDialog.current?.open();
-      const url = new URL(window.location);
-      url.searchParams.delete("login");
-      window.history.replaceState({}, "", url);
-    }
-  }, []);
-
-  function openRegistration() {
-    registrationDialog.current?.open();
-  }
-
-  function openLogin() {
-    loginDialog.current?.open();
-  }
-
-  return (
-    <>
-      <Header onRegister={openRegistration} onLogin={openLogin} />
-      <HeroCarousel />
-      <main id="main">
-        <HeroSection onRegister={openRegistration} />
-        <EventsSection onRegister={openRegistration} />
-        <LeadershipSection />
-        <UniversitySection />
-        <ResourcesSection />
-        <GallerySection />
-        <AlumniSection />
-      </main>
-      <Footer />
-      <AuthDialog ref={registrationDialog} type="reg" />
-      <AuthDialog ref={loginDialog} type="log" />
-    </>
-  );
+  return <HomeShell banners={banners} nav={nav} settings={settings} />;
 }

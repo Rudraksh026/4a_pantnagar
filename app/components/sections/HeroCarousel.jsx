@@ -2,23 +2,26 @@
 
 import { useEffect, useRef, useState } from "react";
 import Photo from "../shared/Photo";
-import { slides } from "../../data/site-data";
 
-export default function HeroCarousel() {
+export default function HeroCarousel({ banners = [] }) {
   const [currentSlide, setCurrentSlide] = useState(0);
   const [paused, setPaused] = useState(false);
   const touchStartX = useRef(null);
 
   useEffect(() => {
-    if (paused) return undefined;
+    if (paused || banners.length === 0) return undefined;
     const interval = window.setInterval(() => {
-      setCurrentSlide((current) => (current + 1) % slides.length);
+      setCurrentSlide((current) => (current + 1) % banners.length);
     }, 5000);
     return () => window.clearInterval(interval);
-  }, [paused]);
+  }, [paused, banners.length]);
 
   function changeSlide(direction) {
-    setCurrentSlide((current) => (current + direction + slides.length) % slides.length);
+    setCurrentSlide((current) => (current + direction + banners.length) % banners.length);
+  }
+
+  if (banners.length === 0) {
+    return null;
   }
 
   return (
@@ -37,30 +40,41 @@ export default function HeroCarousel() {
       aria-label="Featured stories"
     >
       <div className="slider-track" style={{ transform: `translateX(-${currentSlide * 100}%)` }}>
-        {slides.map((slide) => (
-          <div className="slide" key={slide.title}>
-            <Photo src={slide.image} alt={slide.alt} />
-            <div className="slide-content">
-              <h2>{slide.title}</h2>
-              <p>{slide.description}</p>
-            </div>
+        {banners.map((banner) => (
+          <div className="slide" key={banner._id}>
+            {banner.imageUrl && <Photo src={banner.imageUrl} alt={banner.title || ""} />}
+            {(banner.title || banner.subtitle) && (
+              <div className="slide-content">
+                {banner.title && <h2>{banner.title}</h2>}
+                {banner.subtitle && <p>{banner.subtitle}</p>}
+                {banner.linkUrl && (
+                  <a href={banner.linkUrl} target="_blank" rel="noopener noreferrer" className="slide-link">
+                    Learn More
+                  </a>
+                )}
+              </div>
+            )}
           </div>
         ))}
       </div>
-      <button className="slider-arrow prev" type="button" aria-label="Previous slide" onClick={() => changeSlide(-1)}>‹</button>
-      <button className="slider-arrow next" type="button" aria-label="Next slide" onClick={() => changeSlide(1)}>›</button>
-      <div className="slider-nav">
-        {slides.map((slide, index) => (
-          <button
-            className={`slider-dot${index === currentSlide ? " active" : ""}`}
-            type="button"
-            aria-label={`Go to slide ${index + 1}`}
-            aria-current={index === currentSlide ? "true" : undefined}
-            key={slide.title}
-            onClick={() => setCurrentSlide(index)}
-          />
-        ))}
-      </div>
+      {banners.length > 1 && (
+        <>
+          <button className="slider-arrow prev" type="button" aria-label="Previous slide" onClick={() => changeSlide(-1)}>‹</button>
+          <button className="slider-arrow next" type="button" aria-label="Next slide" onClick={() => changeSlide(1)}>›</button>
+          <div className="slider-nav">
+            {banners.map((_, index) => (
+              <button
+                className={`slider-dot${index === currentSlide ? " active" : ""}`}
+                type="button"
+                aria-label={`Go to slide ${index + 1}`}
+                aria-current={index === currentSlide ? "true" : undefined}
+                key={index}
+                onClick={() => setCurrentSlide(index)}
+              />
+            ))}
+          </div>
+        </>
+      )}
     </div>
   );
 }

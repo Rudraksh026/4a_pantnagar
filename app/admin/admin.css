@@ -82,8 +82,10 @@
 .btn-primary:hover:not(:disabled) { filter: brightness(1.1); }
 .btn-danger { background: #ef4444; color: #fff; }
 .btn-danger:hover:not(:disabled) { filter: brightness(1.1); }
-.btn-secondary { background: var(--muted); color: var(--ink); border: 1px solid var(--border); }
-.btn-secondary:hover:not(:disabled) { background: var(--border); }
+.btn-secondary { background: var(--w); color: var(--ink); border: 2px solid var(--border); }
+.btn-secondary:hover:not(:disabled) { background: var(--muted); border-color: var(--primary); }
+.btn-outline { background: transparent; color: var(--primary); border: 2px solid var(--primary); }
+.btn-outline:hover:not(:disabled) { background: var(--primary); color: #fff; }
 
 /* Form elements */
 input, select, textarea {
