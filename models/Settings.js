@@ -41,8 +41,8 @@ const settingsSchema = new mongoose.Schema(
 );
 
 // Ensure singleton by only ever returning/creating the first document
-settingsSchema.statics.getSingleton = async function () {
-  let settings = await this.findOne();
+settingsSchema.statics.getSingleton = async function (options = {}) {
+  let settings = await this.findOne().lean(options.lean);
   if (!settings) {
     settings = await this.create({ siteName: "4A Pantnagar" });
   }

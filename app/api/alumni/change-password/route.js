@@ -6,12 +6,12 @@ import { User } from "@/models";
 import { requireSession } from "@/lib/api";
 import { ok, fail } from "@/lib/api";
 import { hashPassword, comparePassword } from "@/lib/auth.js";
-import { rateLimit } from "@/lib/rateLimit.js";
+import { checkRateLimit, clearRateLimit } from "@/lib/rateLimit.js";
 import { z } from "zod";
 
 const changePasswordSchema = z.object({
   currentPassword: z.string().min(1, "Current password is required"),
-  newPassword: z.string().min(8, "New password must be at least 8 characters"),
+  newPassword: z.string().min(8, "New password must be at least 8 characters").max(128),
   confirmPassword: z.string().min(1, "Please confirm your new password"),
 }).refine(data => data.newPassword === data.confirmPassword, {
   message: "Passwords do not match",
@@ -19,14 +19,20 @@ const changePasswordSchema = z.object({
 });
 
 export async function POST(request) {
-  // Rate limit: 5 attempts per 15 minutes
-  const rateLimitResult = rateLimit(request, { limit: 5, windowMs: 15 * 60 * 1000 });
-  if (!rateLimitResult.allowed) {
-    return rateLimitResult.response;
-  }
-
   const { session, response } = await requireSession("alumni");
   if (response) return response;
+
+  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+  const rateLimitResult = await checkRateLimit(`changepwd:${session.id}:${ip}`, { limit: 5, windowMs: 15 * 60 * 1000 });
+  if (!rateLimitResult.allowed) {
+    const headers = {
+      "Retry-After": String(rateLimitResult.retryAfter),
+      "X-RateLimit-Limit": "5",
+      "X-RateLimit-Remaining": "0",
+      "X-RateLimit-Reset": String(Math.ceil(rateLimitResult.resetAt / 1000)),
+    };
+    return fail("Too many password change attempts. Please try again later.", 429, headers);
+  }
 
   try {
     await connectDB();
@@ -49,7 +55,13 @@ export async function POST(request) {
     user.passwordHash = await hashPassword(validated.newPassword);
     await user.save();
 
-    return ok({ message: "Password changed successfully" });
+    await clearRateLimit(`changepwd:${session.id}:${ip}`);
+
+    return ok({ message: "Password changed successfully" }, 200, {
+      "X-RateLimit-Remaining": String(rateLimitResult.remaining),
+      "X-RateLimit-Limit": "5",
+      "X-RateLimit-Reset": String(Math.ceil(rateLimitResult.resetAt / 1000)),
+    });
   } catch (error) {
     if (error.name === "ZodError") {
       return fail(error.errors[0].message, 400);

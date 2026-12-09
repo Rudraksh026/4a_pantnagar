@@ -7,6 +7,7 @@ import { requireSession } from "@/lib/api";
 import { ok, fail } from "@/lib/api";
 import { logActivity } from "@/lib/activity";
 import { z } from "zod";
+import { checkRateLimit } from "@/lib/rateLimit.js";
 
 const querySchema = z.object({
   q: z.string().optional(),
@@ -87,6 +88,18 @@ export async function GET(request) {
   const { session, response } = await requireSession("admin");
   if (response) return response;
 
+  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+  const rateLimitResult = await checkRateLimit(`export:alumni:${session.id}:${ip}`, { limit: 5, windowMs: 60 * 60 * 1000 });
+  if (!rateLimitResult.allowed) {
+    const headers = {
+      "Retry-After": String(rateLimitResult.retryAfter),
+      "X-RateLimit-Limit": "5",
+      "X-RateLimit-Remaining": "0",
+      "X-RateLimit-Reset": String(Math.ceil(rateLimitResult.resetAt / 1000)),
+    };
+    return fail("Too many export requests. Please try again later.", 429, headers);
+  }
+
   try {
     await connectDB();
 
@@ -103,11 +116,13 @@ export async function GET(request) {
     if (batch) query.batch = parseInt(batch, 10);
     if (branch) query.branch = { $regex: branch, $options: "i" };
     if (q) {
+      // Escape regex special characters to prevent ReDoS
+      const escapedQ = q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
       query.$or = [
-        { name: { $regex: q, $options: "i" } },
-        { email: { $regex: q, $options: "i" } },
-        { "profile.company": { $regex: q, $options: "i" } },
-        { "profile.city": { $regex: q, $options: "i" } },
+        { name: { $regex: escapedQ, $options: "i" } },
+        { email: { $regex: escapedQ, $options: "i" } },
+        { "profile.company": { $regex: escapedQ, $options: "i" } },
+        { "profile.city": { $regex: escapedQ, $options: "i" } },
       ];
     }
 
@@ -134,6 +149,9 @@ export async function GET(request) {
       headers: {
         "Content-Type": "text/csv; charset=utf-8",
         "Content-Disposition": `attachment; filename="alumni-export-${new Date().toISOString().slice(0, 10)}.csv"`,
+        "X-RateLimit-Remaining": String(rateLimitResult.remaining),
+        "X-RateLimit-Limit": "5",
+        "X-RateLimit-Reset": String(Math.ceil(rateLimitResult.resetAt / 1000)),
       },
     });
   } catch (error) {

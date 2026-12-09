@@ -44,7 +44,7 @@ export async function GET() {
     }
 
     await connectDB();
-    const settings = await Settings.getSingleton().lean();
+    const settings = await Settings.getSingleton({ lean: true });
     return Response.json(settings);
   } catch (error) {
     console.error("GET /api/admin/settings error:", error);
@@ -70,7 +70,8 @@ export async function PUT(request) {
     }
 
     await connectDB();
-    const settings = await Settings.getSingleton();
+    // Get non-lean document for saving
+    const settings = await Settings.getSingleton({ lean: false });
 
     // Handle university object properly
     if (parsed.data.university) {

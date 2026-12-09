@@ -6,7 +6,7 @@ import { User } from "@/models";
 import { requireSession } from "@/lib/api";
 import { ok, fail } from "@/lib/api";
 import { z } from "zod";
-import { rateLimit } from "@/lib/rateLimit";
+import { checkRateLimit, clearRateLimit } from "@/lib/rateLimit.js";
 import { sendMail } from "@/lib/mailer";
 import { lifeRequestSubmittedTemplate } from "@/lib/emailTemplates";
 import { logActivity } from "@/lib/activity";
@@ -41,10 +41,16 @@ export async function POST(request) {
   const { session, response } = await requireSession("alumni");
   if (response) return response;
 
-  // Rate limit: 3 requests per hour per user
-  const rlResult = rateLimit(request, { limit: 3, windowMs: 60 * 60 * 1000 });
-  if (!rlResult.allowed) {
-    return rlResult.response;
+  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+  const rateLimitResult = await checkRateLimit(`lifereq:${session.id}:${ip}`, { limit: 3, windowMs: 60 * 60 * 1000 });
+  if (!rateLimitResult.allowed) {
+    const headers = {
+      "Retry-After": String(rateLimitResult.retryAfter),
+      "X-RateLimit-Limit": "3",
+      "X-RateLimit-Remaining": "0",
+      "X-RateLimit-Reset": String(Math.ceil(rateLimitResult.resetAt / 1000)),
+    };
+    return fail("Too many life membership requests. Please try again later.", 429, headers);
   }
 
   try {
@@ -108,7 +114,11 @@ export async function POST(request) {
     });
 
     const updatedUser = await User.findById(session.id).select("-passwordHash").lean();
-    return ok({ lifeRequest: updatedUser.lifeRequest });
+    return ok({ lifeRequest: updatedUser.lifeRequest }, 200, {
+      "X-RateLimit-Remaining": String(rateLimitResult.remaining),
+      "X-RateLimit-Limit": "3",
+      "X-RateLimit-Reset": String(Math.ceil(rateLimitResult.resetAt / 1000)),
+    });
   } catch (error) {
     if (error.name === "ZodError") {
       return fail(error.errors[0].message, 400);

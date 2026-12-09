@@ -4,7 +4,7 @@ import { connectDB } from "@/lib/db.js";
 import { User } from "@/models/User.js";
 import { getNav, getSettings } from "@/lib/content.js";
 import Shell from "../components/dashboard/Shell";
-import { LayoutDashboard, Users, FileText, Navigation, Image, Settings, Newspaper, Calendar, GalleryVertical, Video, GraduationCap, BookOpen, Star } from "lucide-react";
+import { LayoutDashboard, Users, FileText, Navigation, Image, Settings, Newspaper, Calendar, GalleryVertical, Video, GraduationCap, BookOpen, Star, BarChart2, Shield } from "lucide-react";
 import "../components/dashboard/shell.css";
 
 const ICON_NAV_ITEMS = [
@@ -17,6 +17,8 @@ const ICON_NAV_ITEMS = [
   { href: "/admin/leadership", label: "Leadership", icon: <GraduationCap width="22" height="22" strokeWidth={2} />, disabled: false },
   { href: "/admin/resources", label: "Resources", icon: <BookOpen width="22" height="22" strokeWidth={2} />, disabled: false },
   { href: "/admin/featured-alumni", label: "Featured Alumni", icon: <Star width="22" height="22" strokeWidth={2} />, disabled: false },
+  { href: "/admin/pages", label: "Pages", icon: <FileText width="22" height="22" strokeWidth={2} />, disabled: false },
+  { href: "/admin/statistics", label: "Statistics", icon: <BarChart2 width="22" height="22" strokeWidth={2} />, disabled: false },
   { href: "/admin/settings", label: "Settings", icon: <Settings width="22" height="22" strokeWidth={2} />, disabled: false },
 ];
 

@@ -11,3 +11,4 @@ export { ActivityLog } from "./ActivityLog.js";
 export { Leader } from "./Leader.js";
 export { Resource } from "./Resource.js";
 export { FeaturedAlumni } from "./FeaturedAlumni.js";
+export { RateLimit } from "./RateLimit.js";

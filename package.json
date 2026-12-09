@@ -8,7 +8,15 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
-    "seed:admin": "bun run scripts/seed-admin.js"
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test",
+    "test:e2e:headed": "playwright test --headed",
+    "check": "bun run lint && bun run test && bun run build",
+    "seed:admin": "bun run scripts/seed-admin.js",
+    "seed:content": "bun run scripts/seed-content.js",
+    "migrate:images": "bun run scripts/migrate-images.js",
+    "db:indexes": "bun run scripts/ensure-indexes.js"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1185.0",
@@ -35,7 +43,11 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.10.0",
+    "@playwright/test": "^1.50.0",
     "eslint": "^9.35.0",
-    "eslint-config-next": "^15.5.0"
+    "eslint-config-next": "^15.5.0",
+    "mongodb-memory-server": "^10.1.0",
+    "vitest": "^3.0.0"
   }
 }
