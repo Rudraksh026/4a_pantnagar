@@ -4,11 +4,9 @@ import { useEditor, EditorContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Link from "@tiptap/extension-link";
 import Image from "@tiptap/extension-image";
-import { useState, useCallback } from "react";
+import { useCallback, useState } from "react";
 
 const MenuBar = ({ editor, disabled }) => {
-  if (!editor) return null;
-
   const addImage = useCallback(() => {
     const url = window.prompt("Enter image URL:");
     if (url) {
@@ -27,6 +25,8 @@ const MenuBar = ({ editor, disabled }) => {
     editor.chain().focus().extendMarkRange("link").unsetLink().run();
   }, [editor]);
 
+  if (!editor) return null;
+
   const buttons = [
     { label: "B", action: () => editor.chain().focus().toggleBold().run(), active: editor.isActive("bold"), title: "Bold (Ctrl+B)" },
     { label: "I", action: () => editor.chain().focus().toggleItalic().run(), active: editor.isActive("italic"), title: "Italic (Ctrl+I)" },
@@ -38,7 +38,7 @@ const MenuBar = ({ editor, disabled }) => {
     { label: "• List", action: () => editor.chain().focus().toggleBulletList().run(), active: editor.isActive("bulletList"), title: "Bullet List" },
     { label: "1. List", action: () => editor.chain().focus().toggleOrderedList().run(), active: editor.isActive("orderedList"), title: "Ordered List" },
     { label: "Code", action: () => editor.chain().focus().toggleCodeBlock().run(), active: editor.isActive("codeBlock"), title: "Code Block" },
-    { label: "Link", action: addLink, active: editor.isActive("link"), title: "Add Link (Ctrl+K)", disabled: disabled || !editor.can().setLink() },
+    { label: "Link", action: addLink, active: editor.isActive("link"), title: "Add Link (Ctrl+K)", disabled: disabled || !editor.can().setLink({ href: "https://example.com" }) },
     { label: "Unlink", action: removeLink, active: false, title: "Remove Link", disabled: disabled || !editor.can().unsetLink() },
     { label: "Img", action: addImage, active: false, title: "Add Image", disabled: disabled },
     { label: "↩", action: () => editor.chain().focus().undo().run(), title: "Undo (Ctrl+Z)", disabled: disabled || !editor.can().undo() },
@@ -65,6 +65,8 @@ const MenuBar = ({ editor, disabled }) => {
 };
 
 export default function TiptapEditor({ content, onChange, disabled }) {
+  const [sourceMode, setSourceMode] = useState(false);
+
   // Create extensions individually to avoid null returns from configure()
   const starterKit = StarterKit;
   const linkExtension = Link.configure({
@@ -82,7 +84,7 @@ export default function TiptapEditor({ content, onChange, disabled }) {
 
   const extensions = [starterKit, linkExtension, imageExtension].filter(Boolean);
 
-  const [editor] = useEditor({
+  const editor = useEditor({
     extensions,
     content: content || "",
     editable: !disabled,
@@ -97,12 +99,58 @@ export default function TiptapEditor({ content, onChange, disabled }) {
     },
   });
 
+  const switchMode = (showSource) => {
+    if (!showSource && sourceMode && editor) {
+      editor.commands.setContent(content || "", { emitUpdate: false });
+    }
+    setSourceMode(showSource);
+  };
+
   return (
     <div className="tiptap-editor">
-      <MenuBar editor={editor} disabled={disabled} />
-      <div className="tiptap-content-wrapper">
-        <EditorContent editor={editor} />
+      <div className="tiptap-mode-toggle" role="group" aria-label="Content editor mode">
+        <button
+          type="button"
+          className={`menu-btn ${!sourceMode ? "active" : ""}`}
+          onClick={() => switchMode(false)}
+          aria-pressed={!sourceMode}
+          disabled={disabled}
+        >
+          Visual
+        </button>
+        <button
+          type="button"
+          className={`menu-btn ${sourceMode ? "active" : ""}`}
+          onClick={() => switchMode(true)}
+          aria-pressed={sourceMode}
+          disabled={disabled}
+        >
+          HTML source
+        </button>
       </div>
+      {sourceMode ? (
+        <div className="tiptap-content-wrapper">
+          <textarea
+            className="html-source"
+            aria-label="HTML source"
+            value={content || ""}
+            onChange={(event) => onChange(event.target.value)}
+            disabled={disabled}
+            spellCheck={false}
+            wrap="off"
+          />
+          <p className="html-source-hint">
+            HTML and CSS are sanitized when saved; CSS is scoped to this page. Switching to Visual may normalize unsupported markup.
+          </p>
+        </div>
+      ) : (
+        <>
+          <MenuBar editor={editor} disabled={disabled} />
+          <div className="tiptap-content-wrapper">
+            <EditorContent editor={editor} />
+          </div>
+        </>
+      )}
       <style jsx>{`
         .tiptap-editor {
           border: 1px solid var(--border);
@@ -110,6 +158,13 @@ export default function TiptapEditor({ content, onChange, disabled }) {
           background: var(--w);
           overflow: hidden;
           min-height: 300px;
+        }
+        .tiptap-mode-toggle {
+          display: flex;
+          gap: 4px;
+          padding: 8px;
+          border-bottom: 1px solid var(--border);
+          background: var(--muted);
         }
         .tiptap-menu {
           display: flex;
@@ -151,6 +206,26 @@ export default function TiptapEditor({ content, onChange, disabled }) {
         .tiptap-content-wrapper {
           padding: 16px;
           min-height: 250px;
+        }
+        .html-source {
+          display: block;
+          box-sizing: border-box;
+          width: 100%;
+          min-height: 250px;
+          resize: vertical;
+          padding: 12px;
+          border: 1px solid var(--border);
+          border-radius: 4px;
+          background: var(--w);
+          color: var(--ink);
+          font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+          font-size: 13px;
+          line-height: 1.6;
+        }
+        .html-source-hint {
+          margin: 8px 0 0;
+          color: var(--muted-ink);
+          font-size: 12px;
         }
         .tiptap-content {
           outline: none;

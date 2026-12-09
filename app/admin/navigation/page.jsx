@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { SortableContainer, SortableElement, arrayMove, rectSortingStrategy } from "@dnd-kit/sortable";
+import { SortableContext, rectSortingStrategy, useSortable } from "@dnd-kit/sortable";
 import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors } from "@dnd-kit/core";
 import { CSS } from "@dnd-kit/utilities";
 import { PageHeader, Card, PillButton } from "../../components/dashboard/Card";
@@ -72,6 +72,7 @@ export default function NavigationPage() {
   };
 
   const tree = buildTree(navItems);
+  const sortableItemIds = getVisibleNavItemIds(tree, expandedItems);
 
   const handleDragEnd = async (event) => {
     const { active, over } = event;
@@ -296,7 +297,6 @@ export default function NavigationPage() {
           sensors={sensors}
           collisionDetection={closestCenter}
           onDragEnd={handleDragEnd}
-          sortingStrategy={rectSortingStrategy}
         >
           <div className="nav-tree-table-wrapper">
             <table className="shell-table nav-tree-table">
@@ -309,7 +309,11 @@ export default function NavigationPage() {
                   <th style={{ width: "200px", textAlign: "right" }}>Actions</th>
                 </tr>
               </thead>
-              <tbody>{renderTree(tree)}</tbody>
+              <tbody>
+                <SortableContext items={sortableItemIds} strategy={rectSortingStrategy}>
+                  {renderTree(tree)}
+                </SortableContext>
+              </tbody>
             </table>
             {navItems.length === 0 && (
               <div className="empty-state-wrapper">
@@ -353,9 +357,9 @@ export default function NavigationPage() {
                     disabled={dialogLoading}
                     className="shell-select"
                   >
-                    <option value="page"><FileText width="14" height="14" strokeWidth={2} /> Internal Page</option>
-                    <option value="external"><Link2 width="14" height="14" strokeWidth={2} /> External Link</option>
-                    <option value="anchor"><Hash width="14" height="14" strokeWidth={2} /> Anchor Link</option>
+                    <option value="page">Internal Page</option>
+                    <option value="external">External Link</option>
+                    <option value="anchor">Anchor Link</option>
                   </select>
                 </div>
 
@@ -650,6 +654,14 @@ export default function NavigationPage() {
     </div>
   );
 }
+
+const getVisibleNavItemIds = (items, expandedItems) =>
+  items.flatMap((item) => [
+    item._id,
+    ...(expandedItems.has(item._id)
+      ? getVisibleNavItemIds(item.children || [], expandedItems)
+      : []),
+  ]);
 
 const SortableNavItem = ({ item, depth, pages, expanded, onToggleExpanded, onEdit, onDelete, onToggleVisible, onAddChild }) => {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: item._id });

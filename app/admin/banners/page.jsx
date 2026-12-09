@@ -1,7 +1,12 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { SortableContainer, SortableElement, arrayMove } from "@dnd-kit/sortable";
+import {
+  SortableContext,
+  arrayMove,
+  useSortable,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
 import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors } from "@dnd-kit/core";
 import { CSS } from "@dnd-kit/utilities";
 import { PageHeader, Card, PillButton } from "../../components/dashboard/Card";
@@ -334,9 +339,14 @@ export default function BannersPage() {
                 </tr>
               </thead>
               <tbody>
-                {banners.map((banner) => (
-                  <SortableBannerRow key={banner._id} banner={banner} />
-                ))}
+                <SortableContext
+                  items={banners.map((banner) => banner._id)}
+                  strategy={verticalListSortingStrategy}
+                >
+                  {banners.map((banner) => (
+                    <SortableBannerRow key={banner._id} banner={banner} />
+                  ))}
+                </SortableContext>
                 {banners.length === 0 && (
                   <tr>
                     <td colSpan={7} className="empty-state">No banners yet. Click "Add Banner" to create one.</td>

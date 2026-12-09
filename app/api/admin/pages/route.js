@@ -3,8 +3,8 @@ import { Page } from "@/models/Page.js";
 import { getSession } from "@/lib/auth.js";
 import { z } from "zod";
 import { revalidateContent } from "@/lib/content.js";
-import sanitizeHtml from "sanitize-html";
 import { logActivity } from "@/lib/activity.js";
+import { PageContentCssError, sanitizePageContent } from "@/lib/page-content.js";
 
 const pageSchema = z.object({
   title: z.string().min(1, "Title is required").max(200),
@@ -64,19 +64,7 @@ export async function POST(request) {
     }
 
     // Sanitize HTML content
-    const sanitizedContent = sanitizeHtml(parsed.data.content || "", {
-      allowedTags: sanitizeHtml.defaults.allowedTags.concat(["img", "video", "source", "iframe", "figure", "figcaption", "table", "thead", "tbody", "tr", "th", "td", "caption"]),
-      allowedAttributes: {
-        ...sanitizeHtml.defaults.allowedAttributes,
-        img: ["src", "alt", "width", "height", "loading"],
-        video: ["src", "controls", "width", "height", "poster"],
-        source: ["src", "type"],
-        iframe: ["src", "width", "height", "frameborder", "allowfullscreen"],
-        th: ["scope"],
-        td: ["colspan", "rowspan"],
-      },
-      allowedIframeHostnames: ["www.youtube.com", "youtube.com", "player.vimeo.com", "vimeo.com"],
-    });
+    const sanitizedContent = sanitizePageContent(parsed.data.content || "");
 
     const page = await Page.create({
       ...parsed.data,
@@ -96,6 +84,9 @@ export async function POST(request) {
 
     return Response.json(page, { status: 201 });
   } catch (error) {
+    if (error instanceof PageContentCssError) {
+      return Response.json({ error: error.message }, { status: 400 });
+    }
     console.error("POST /api/admin/pages error:", error);
     if (error.code === 11000) {
       return Response.json({ error: "A page with this slug already exists" }, { status: 409 });

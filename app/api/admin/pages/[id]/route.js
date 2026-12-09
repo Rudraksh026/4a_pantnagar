@@ -3,9 +3,9 @@ import { Page } from "@/models/Page.js";
 import { getSession } from "@/lib/auth.js";
 import { z } from "zod";
 import { revalidateContent } from "@/lib/content.js";
-import sanitizeHtml from "sanitize-html";
 import { isValidObjectId } from "mongoose";
 import { logActivity } from "@/lib/activity.js";
+import { PageContentCssError, sanitizePageContent } from "@/lib/page-content.js";
 
 const pageUpdateSchema = z.object({
   title: z.string().min(1, "Title is required").max(200).optional(),
@@ -88,19 +88,7 @@ export async function PATCH(request, { params }) {
     // Sanitize HTML content if provided
     let sanitizedContent = existing.content;
     if (parsed.data.content !== undefined) {
-      sanitizedContent = sanitizeHtml(parsed.data.content || "", {
-        allowedTags: sanitizeHtml.defaults.allowedTags.concat(["img", "video", "source", "iframe", "figure", "figcaption", "table", "thead", "tbody", "tr", "th", "td", "caption"]),
-        allowedAttributes: {
-          ...sanitizeHtml.defaults.allowedAttributes,
-          img: ["src", "alt", "width", "height", "loading"],
-          video: ["src", "controls", "width", "height", "poster"],
-          source: ["src", "type"],
-          iframe: ["src", "width", "height", "frameborder", "allowfullscreen"],
-          th: ["scope"],
-          td: ["colspan", "rowspan"],
-        },
-        allowedIframeHostnames: ["www.youtube.com", "youtube.com", "player.vimeo.com", "vimeo.com"],
-      });
+      sanitizedContent = sanitizePageContent(parsed.data.content || "");
     }
 
     Object.assign(existing, parsed.data, { content: sanitizedContent });
@@ -119,6 +107,9 @@ export async function PATCH(request, { params }) {
 
     return Response.json(existing);
   } catch (error) {
+    if (error instanceof PageContentCssError) {
+      return Response.json({ error: error.message }, { status: 400 });
+    }
     console.error("PATCH /api/admin/pages/[id] error:", error);
     if (error.code === 11000) {
       return Response.json({ error: "A page with this slug already exists" }, { status: 409 });

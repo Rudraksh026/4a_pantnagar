@@ -12,7 +12,7 @@ const navSchema = z.object({
   type: z.enum(["page", "external", "anchor"]),
   pageId: z.string().optional(),
   url: z.string().optional(),
-  parentId: z.string().optional(),
+  parentId: z.string().nullable().optional(),
   order: z.number().int().min(0).default(0),
   isVisible: z.boolean().default(true),
   openInNewTab: z.boolean().default(false),
