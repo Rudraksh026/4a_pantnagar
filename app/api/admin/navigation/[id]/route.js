@@ -5,6 +5,7 @@ import { getSession } from "@/lib/auth.js";
 import { z } from "zod";
 import { revalidateContent } from "@/lib/content.js";
 import { isValidObjectId } from "mongoose";
+import { logActivity } from "@/lib/activity.js";
 
 const navUpdateSchema = z.object({
   label: z.string().min(1, "Label is required").max(50).optional(),
@@ -105,6 +106,15 @@ export async function PATCH(request, { params }) {
 
     await revalidateContent("nav");
 
+    // Log activity
+    await logActivity({
+      action: "nav_update",
+      entityType: "navigation",
+      entityId: existing._id.toString(),
+      summary: `Updated navigation item: ${existing.label}`,
+      meta: { type: existing.type, order: existing.order, isVisible: existing.isVisible },
+    });
+
     return Response.json(existing);
   } catch (error) {
     console.error("PATCH /api/admin/navigation/[id] error:", error);
@@ -138,6 +148,15 @@ export async function DELETE(request, { params }) {
     }
 
     await revalidateContent("nav");
+
+    // Log activity
+    await logActivity({
+      action: "nav_delete",
+      entityType: "navigation",
+      entityId: id,
+      summary: `Deleted navigation item: ${nav.label}`,
+      meta: { type: nav.type },
+    });
 
     return Response.json({ success: true });
   } catch (error) {

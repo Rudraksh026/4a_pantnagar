@@ -5,6 +5,7 @@ import { z } from "zod";
 import { revalidateContent } from "@/lib/content.js";
 import { mediaUrl, deleteFromR2 } from "@/lib/media.js";
 import { isValidObjectId } from "mongoose";
+import { logActivity } from "@/lib/activity.js";
 
 const bannerUpdateSchema = z.object({
   imageKey: z.string().optional(),
@@ -79,6 +80,15 @@ export async function PATCH(request, { params }) {
 
     await revalidateContent("banners");
 
+    // Log activity
+    await logActivity({
+      action: "banner_update",
+      entityType: "banner",
+      entityId: existing._id.toString(),
+      summary: `Updated banner`,
+      meta: { title: existing.title, order: existing.order, isActive: existing.isActive },
+    });
+
     return Response.json({ ...existing.toObject(), imageUrl: mediaUrl(existing.imageKey) || existing.imageUrl });
   } catch (error) {
     console.error("PATCH /api/admin/banners/[id] error:", error);
@@ -110,6 +120,15 @@ export async function DELETE(request, { params }) {
     }
 
     await revalidateContent("banners");
+
+    // Log activity
+    await logActivity({
+      action: "banner_delete",
+      entityType: "banner",
+      entityId: id,
+      summary: `Deleted banner`,
+      meta: { title: banner.title },
+    });
 
     return Response.json({ success: true });
   } catch (error) {

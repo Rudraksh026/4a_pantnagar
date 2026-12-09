@@ -123,6 +123,16 @@ export async function POST(request) {
     const news = await News.create(newsData);
     revalidateContent("news");
     revalidateContent("home");
+
+    // Log activity
+    await logActivity({
+      action: "news_create",
+      entityType: "news",
+      entityId: news._id.toString(),
+      summary: `Created news article: ${news.title}`,
+      meta: { slug: news.slug, isPublished: news.isPublished },
+    });
+
     return ok({ news }, 201);
   } catch (error) {
     if (error.name === "ZodError") {

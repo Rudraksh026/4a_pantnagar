@@ -9,6 +9,7 @@ import { z } from "zod";
 import { revalidateContent } from "@/lib/content";
 import { deleteObject } from "@/lib/r2";
 import sanitizeHtml from "sanitize-html";
+import { logActivity } from "@/lib/activity";
 
 const updateNewsSchema = z.object({
   title: z.string().min(1).max(200).optional(),
@@ -116,6 +117,16 @@ export async function PATCH(request, { params }) {
 
     revalidateContent("news");
     revalidateContent("home");
+
+    // Log activity
+    await logActivity({
+      action: "news_update",
+      entityType: "news",
+      entityId: news._id.toString(),
+      summary: `Updated news article: ${news.title}`,
+      meta: { slug: news.slug, isPublished: news.isPublished },
+    });
+
     return ok({ news });
   } catch (error) {
     if (error.name === "ZodError") {
@@ -149,6 +160,16 @@ export async function DELETE(request, { params }) {
 
     revalidateContent("news");
     revalidateContent("home");
+
+    // Log activity
+    await logActivity({
+      action: "news_delete",
+      entityType: "news",
+      entityId: id,
+      summary: `Deleted news article: ${news.title}`,
+      meta: { slug: news.slug },
+    });
+
     return ok({ message: "News article deleted successfully" });
   } catch (error) {
     console.error("[admin/news/[id] DELETE] Error:", error);

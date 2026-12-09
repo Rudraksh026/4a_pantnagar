@@ -8,6 +8,7 @@ import { ok, fail } from "@/lib/api";
 import { z } from "zod";
 import { revalidateContent } from "@/lib/content";
 import sanitizeHtml from "sanitize-html";
+import { logActivity } from "@/lib/activity";
 
 const eventSchema = z.object({
   title: z.string().min(1).max(200),
@@ -132,6 +133,16 @@ export async function POST(request) {
     const event = await Event.create(eventData);
     revalidateContent("events");
     revalidateContent("home");
+
+    // Log activity
+    await logActivity({
+      action: "event_create",
+      entityType: "event",
+      entityId: event._id.toString(),
+      summary: `Created event: ${event.title}`,
+      meta: { slug: event.slug, isPublished: event.isPublished },
+    });
+
     return ok({ event }, 201);
   } catch (error) {
     if (error.name === "ZodError") {

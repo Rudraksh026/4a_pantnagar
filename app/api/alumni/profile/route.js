@@ -20,6 +20,8 @@ const profileUpdateSchema = z.object({
     country: z.string().max(100).optional().nullable(),
     linkedin: z.string().url().optional().nullable(),
     bio: z.string().max(500).optional().nullable(),
+    showInDirectory: z.boolean().optional(),
+    showContact: z.boolean().optional(),
   }).optional(),
 });
 

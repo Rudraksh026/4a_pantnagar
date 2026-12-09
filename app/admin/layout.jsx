@@ -4,7 +4,7 @@ import { connectDB } from "@/lib/db.js";
 import { User } from "@/models/User.js";
 import { getNav, getSettings } from "@/lib/content.js";
 import Shell from "../components/dashboard/Shell";
-import { LayoutDashboard, Users, FileText, Navigation, Image, Settings, Newspaper, Calendar, GalleryVertical, Video } from "lucide-react";
+import { LayoutDashboard, Users, FileText, Navigation, Image, Settings, Newspaper, Calendar, GalleryVertical, Video, GraduationCap, BookOpen, Star } from "lucide-react";
 import "../components/dashboard/shell.css";
 
 const ICON_NAV_ITEMS = [
@@ -14,6 +14,10 @@ const ICON_NAV_ITEMS = [
   { href: "/admin/events", label: "Events", icon: <Calendar width="22" height="22" strokeWidth={2} />, disabled: false },
   { href: "/admin/gallery", label: "Gallery", icon: <GalleryVertical width="22" height="22" strokeWidth={2} />, disabled: false },
   { href: "/admin/videos", label: "Videos", icon: <Video width="22" height="22" strokeWidth={2} />, disabled: false },
+  { href: "/admin/leadership", label: "Leadership", icon: <GraduationCap width="22" height="22" strokeWidth={2} />, disabled: false },
+  { href: "/admin/resources", label: "Resources", icon: <BookOpen width="22" height="22" strokeWidth={2} />, disabled: false },
+  { href: "/admin/featured-alumni", label: "Featured Alumni", icon: <Star width="22" height="22" strokeWidth={2} />, disabled: false },
+  { href: "/admin/settings", label: "Settings", icon: <Settings width="22" height="22" strokeWidth={2} />, disabled: false },
 ];
 
 export default async function AdminLayout({ children }) {
@@ -31,6 +35,9 @@ export default async function AdminLayout({ children }) {
     redirect("/");
   }
 
+  // Convert Mongoose ObjectId to string for client component serialization
+  const serializedUser = user ? { ...user, _id: user._id.toString() } : null;
+
   const [settings, navItems] = await Promise.all([
     getSettings(),
     getNav(),
@@ -41,7 +48,7 @@ export default async function AdminLayout({ children }) {
       settings={settings}
       navItems={navItems}
       iconNavItems={ICON_NAV_ITEMS}
-      user={user}
+      user={serializedUser}
       isAdmin={true}
     >
       {children}

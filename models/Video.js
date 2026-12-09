@@ -13,6 +13,4 @@ const videoSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-videoSchema.index({ slug: 1 }, { unique: true });
-
 export const Video = mongoose.models.Video || mongoose.model("Video", videoSchema);

@@ -5,6 +5,7 @@ import { z } from "zod";
 import { revalidateContent } from "@/lib/content.js";
 import sanitizeHtml from "sanitize-html";
 import { isValidObjectId } from "mongoose";
+import { logActivity } from "@/lib/activity.js";
 
 const pageUpdateSchema = z.object({
   title: z.string().min(1, "Title is required").max(200).optional(),
@@ -107,6 +108,15 @@ export async function PATCH(request, { params }) {
 
     await revalidateContent("pages");
 
+    // Log activity
+    await logActivity({
+      action: "page_update",
+      entityType: "page",
+      entityId: existing._id.toString(),
+      summary: `Updated page: ${existing.title}`,
+      meta: { slug: existing.slug, isPublished: existing.isPublished },
+    });
+
     return Response.json(existing);
   } catch (error) {
     console.error("PATCH /api/admin/pages/[id] error:", error);
@@ -136,6 +146,15 @@ export async function DELETE(request, { params }) {
     }
 
     await revalidateContent("pages");
+
+    // Log activity
+    await logActivity({
+      action: "page_delete",
+      entityType: "page",
+      entityId: id,
+      summary: `Deleted page: ${page.title}`,
+      meta: { slug: page.slug },
+    });
 
     return Response.json({ success: true });
   } catch (error) {

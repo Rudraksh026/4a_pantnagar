@@ -37,7 +37,7 @@ export async function POST(request) {
 
     // Upload to R2
     const client = new S3Client({
-      region: "auto",
+      region: "us-east-1",
       endpoint: env.R2_ENDPOINT,
       credentials: {
         accessKeyId: env.R2_ACCESS_KEY_ID,

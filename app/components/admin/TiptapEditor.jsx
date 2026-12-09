@@ -65,24 +65,25 @@ const MenuBar = ({ editor, disabled }) => {
 };
 
 export default function TiptapEditor({ content, onChange, disabled }) {
+  // Create extensions individually to avoid null returns from configure()
+  const starterKit = StarterKit;
+  const linkExtension = Link.configure({
+    openOnClick: false,
+    HTMLAttributes: {
+      rel: "noopener noreferrer",
+      target: "_blank",
+    },
+  });
+  const imageExtension = Image.configure({
+    HTMLAttributes: {
+      loading: "lazy",
+    },
+  });
+
+  const extensions = [starterKit, linkExtension, imageExtension].filter(Boolean);
+
   const [editor] = useEditor({
-    extensions: [
-      StarterKit.configure({
-        codeBlock: false,
-      }),
-      Link.configure({
-        openOnClick: false,
-        HTMLAttributes: {
-          rel: "noopener noreferrer",
-          target: "_blank",
-        },
-      }),
-      Image.configure({
-        HTMLAttributes: {
-          loading: "lazy",
-        },
-      }),
-    ],
+    extensions,
     content: content || "",
     editable: !disabled,
     onUpdate: ({ editor }) => {

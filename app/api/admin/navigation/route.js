@@ -5,6 +5,7 @@ import { getSession } from "@/lib/auth.js";
 import { z } from "zod";
 import { revalidateContent } from "@/lib/content.js";
 import { isValidObjectId } from "mongoose";
+import { logActivity } from "@/lib/activity.js";
 
 const navSchema = z.object({
   label: z.string().min(1, "Label is required").max(50),
@@ -87,6 +88,15 @@ export async function POST(request) {
     const nav = await Nav.create(parsed.data);
 
     await revalidateContent("nav");
+
+    // Log activity
+    await logActivity({
+      action: "nav_create",
+      entityType: "navigation",
+      entityId: nav._id.toString(),
+      summary: `Created navigation item: ${nav.label}`,
+      meta: { type: nav.type, order: nav.order, isVisible: nav.isVisible },
+    });
 
     return Response.json(nav, { status: 201 });
   } catch (error) {

@@ -18,7 +18,7 @@ export default function GallerySection() {
       <section id="gallery" className="sec gal-sec">
         <div className="wrap gal-head">
           <div><h2>Gallery</h2><p>Reunions, workshops, award days and Foundation Week. Select a photo to enlarge it.</p></div>
-          <a className="lnk" href="#gallery">View All Photos</a>
+          <a className="lnk" href="/gallery">View All Photos</a>
         </div>
         <div className="strip" role="list">
           {gallery.map((photo) => (

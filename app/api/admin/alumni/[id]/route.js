@@ -7,6 +7,7 @@ import { requireSession } from "@/lib/api";
 import { ok, fail } from "@/lib/api";
 import { deleteObject } from "@/lib/r2";
 import { z } from "zod";
+import { logActivity } from "@/lib/activity";
 
 const updateSchema = z.object({
   name: z.string().min(1).max(100).optional(),
@@ -73,6 +74,15 @@ export async function PATCH(request, { params }) {
 
     await user.save();
 
+    // Log activity
+    await logActivity({
+      action: "alumni_update",
+      entityType: "user",
+      entityId: user._id.toString(),
+      summary: `Updated alumni profile: ${user.name}`,
+      meta: { updatedFields: Object.keys(validated) },
+    });
+
     const updatedUser = await User.findById(id).select("-passwordHash").lean();
     return ok({ user: updatedUser });
   } catch (error) {
@@ -113,7 +123,17 @@ export async function DELETE(request, { params }) {
       }
     }
 
+    const deletedName = user.name;
     await User.findByIdAndDelete(id);
+
+    // Log activity
+    await logActivity({
+      action: "alumni_delete",
+      entityType: "user",
+      entityId: id,
+      summary: `Deleted alumni: ${deletedName}`,
+      meta: { email: user.email },
+    });
 
     return ok({ message: "Alumni deleted successfully" });
   } catch (error) {

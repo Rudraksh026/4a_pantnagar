@@ -25,6 +25,14 @@ export default function SettingsPage() {
       youtube: "",
       x: "",
     },
+    university: {
+      name: "",
+      tagline: "",
+      logoUrl: "",
+      websiteUrl: "",
+      description: "",
+      imageUrl: "",
+    },
   });
   const [errors, setErrors] = useState({});
 
@@ -37,7 +45,12 @@ export default function SettingsPage() {
       const res = await fetch("/api/admin/settings", { credentials: "include" });
       if (res.ok) {
         const data = await res.json();
-        setFormData(data);
+        setFormData({
+          ...formData,
+          ...data,
+          socials: { ...formData.socials, ...data.socials },
+          university: { ...formData.university, ...data.university },
+        });
       } else if (res.status === 401) {
         window.location.href = "/?login=1";
       }
@@ -54,6 +67,10 @@ export default function SettingsPage() {
         const key = field.split(".")[1];
         return { ...prev, socials: { ...prev.socials, [key]: value } };
       }
+      if (field.startsWith("university.")) {
+        const key = field.split(".")[1];
+        return { ...prev, university: { ...prev.university, [key]: value } };
+      }
       return { ...prev, [field]: value };
     });
     if (errors[field]) {
@@ -66,6 +83,9 @@ export default function SettingsPage() {
     if (!formData.siteName.trim()) newErrors.siteName = "Site name is required";
     if (formData.logoUrl && !isValidUrl(formData.logoUrl)) newErrors.logoUrl = "Invalid URL";
     if (formData.contactEmail && !isValidEmail(formData.contactEmail)) newErrors.contactEmail = "Invalid email";
+    if (formData.university.websiteUrl && !isValidUrl(formData.university.websiteUrl)) newErrors["university.websiteUrl"] = "Invalid URL";
+    if (formData.university.logoUrl && !isValidUrl(formData.university.logoUrl)) newErrors["university.logoUrl"] = "Invalid URL";
+    if (formData.university.imageUrl && !isValidUrl(formData.university.imageUrl)) newErrors["university.imageUrl"] = "Invalid URL";
     Object.keys(formData.socials).forEach((key) => {
       if (formData.socials[key] && !isValidUrl(formData.socials[key])) {
         newErrors[`socials.${key}`] = "Invalid URL";
@@ -247,6 +267,97 @@ export default function SettingsPage() {
                 className="shell-textarea"
                 disabled={saving}
               />
+            </div>
+          </div>
+        </Card>
+
+        <Card>
+          <div className="card-header">
+            <h2>University</h2>
+          </div>
+          <div className="card-body">
+            <div className="form-group">
+              <label htmlFor="universityName">University Name *</label>
+              <input
+                type="text"
+                id="universityName"
+                value={formData.university.name}
+                onChange={(e) => handleChange("university.name", e.target.value)}
+                placeholder="e.g., G.B. Pant University of Agriculture & Technology"
+                className={`shell-input ${errors["university.name"] ? "error" : ""}`}
+                disabled={saving}
+              />
+              {errors["university.name"] && <span className="field-error">{errors["university.name"]}</span>}
+            </div>
+
+            <div className="form-group">
+              <label htmlFor="universityTagline">Tagline</label>
+              <input
+                type="text"
+                id="universityTagline"
+                value={formData.university.tagline}
+                onChange={(e) => handleChange("university.tagline", e.target.value)}
+                placeholder="A short tagline for the university"
+                className="shell-input"
+                disabled={saving}
+              />
+            </div>
+
+            <div className="form-group">
+              <label htmlFor="universityLogoUrl">Logo URL</label>
+              <input
+                type="url"
+                id="universityLogoUrl"
+                value={formData.university.logoUrl}
+                onChange={(e) => handleChange("university.logoUrl", e.target.value)}
+                placeholder="https://example.com/university-logo.png"
+                className={`shell-input ${errors["university.logoUrl"] ? "error" : ""}`}
+                disabled={saving}
+              />
+              {errors["university.logoUrl"] && <span className="field-error">{errors["university.logoUrl"]}</span>}
+              <p className="field-hint">Full URL to the university logo (optional)</p>
+            </div>
+
+            <div className="form-group">
+              <label htmlFor="universityWebsiteUrl">Website URL</label>
+              <input
+                type="url"
+                id="universityWebsiteUrl"
+                value={formData.university.websiteUrl}
+                onChange={(e) => handleChange("university.websiteUrl", e.target.value)}
+                placeholder="https://gbpuat.ac.in"
+                className={`shell-input ${errors["university.websiteUrl"] ? "error" : ""}`}
+                disabled={saving}
+              />
+              {errors["university.websiteUrl"] && <span className="field-error">{errors["university.websiteUrl"]}</span>}
+            </div>
+
+            <div className="form-group">
+              <label htmlFor="universityDescription">Description</label>
+              <textarea
+                id="universityDescription"
+                value={formData.university.description}
+                onChange={(e) => handleChange("university.description", e.target.value)}
+                rows={3}
+                placeholder="Brief description of the university"
+                className="shell-textarea"
+                disabled={saving}
+              />
+            </div>
+
+            <div className="form-group">
+              <label htmlFor="universityImageUrl">Image URL</label>
+              <input
+                type="url"
+                id="universityImageUrl"
+                value={formData.university.imageUrl}
+                onChange={(e) => handleChange("university.imageUrl", e.target.value)}
+                placeholder="https://example.com/campus-image.jpg"
+                className={`shell-input ${errors["university.imageUrl"] ? "error" : ""}`}
+                disabled={saving}
+              />
+              {errors["university.imageUrl"] && <span className="field-error">{errors["university.imageUrl"]}</span>}
+              <p className="field-hint">Campus or university banner image (optional)</p>
             </div>
           </div>
         </Card>

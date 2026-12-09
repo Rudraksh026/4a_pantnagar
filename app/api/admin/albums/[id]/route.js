@@ -8,6 +8,7 @@ import { ok, fail } from "@/lib/api";
 import { z } from "zod";
 import { revalidateContent } from "@/lib/content";
 import { deleteObject } from "@/lib/r2";
+import { logActivity } from "@/lib/activity";
 
 const updateAlbumSchema = z.object({
   title: z.string().min(1).max(200).optional(),
@@ -64,6 +65,16 @@ export async function PATCH(request, { params }) {
     }
 
     revalidateContent("gallery");
+
+    // Log activity
+    await logActivity({
+      action: "album_update",
+      entityType: "album",
+      entityId: album._id.toString(),
+      summary: `Updated album: ${album.title}`,
+      meta: { slug: album.slug, isPublished: album.isPublished, eventId: album.eventId },
+    });
+
     return ok({ album });
   } catch (error) {
     if (error.name === "ZodError") {
@@ -99,6 +110,16 @@ export async function DELETE(request, { params }) {
     }
 
     revalidateContent("gallery");
+
+    // Log activity
+    await logActivity({
+      action: "album_delete",
+      entityType: "album",
+      entityId: id,
+      summary: `Deleted album: ${album.title}`,
+      meta: { slug: album.slug },
+    });
+
     return ok({ message: "Album deleted successfully" });
   } catch (error) {
     console.error("[admin/albums/[id] DELETE] Error:", error);

@@ -12,6 +12,7 @@ const querySchema = z.object({
   status: z.enum(["pending", "approved", "rejected"]).optional(),
   membershipType: z.enum(["general", "life"]).optional(),
   batch: z.string().optional(),
+  lifeRequest: z.enum(["none", "requested", "approved", "rejected"]).optional(),
   page: z.coerce.number().int().positive().default(1),
   limit: z.coerce.number().int().positive().max(100).default(20),
   sort: z.string().default("-createdAt"),
@@ -27,13 +28,14 @@ export async function GET(request) {
     const { searchParams } = new URL(request.url);
     const validated = querySchema.parse(Object.fromEntries(searchParams));
 
-    const { q, status, membershipType, batch, page, limit, sort } = validated;
+    const { q, status, membershipType, batch, lifeRequest, page, limit, sort } = validated;
 
     const query = { role: "alumni" }; // Exclude admin users
 
     if (status) query.status = status;
     if (membershipType) query.membershipType = membershipType;
     if (batch) query.batch = parseInt(batch, 10);
+    if (lifeRequest) query["lifeRequest.status"] = lifeRequest;
     if (q) {
       query.$or = [
         { name: { $regex: q, $options: "i" } },
@@ -67,12 +69,13 @@ export async function GET(request) {
             approved: { $sum: { $cond: [{ $eq: ["$status", "approved"] }, 1, 0] } },
             rejected: { $sum: { $cond: [{ $eq: ["$status", "rejected"] }, 1, 0] } },
             life: { $sum: { $cond: [{ $eq: ["$membershipType", "life"] }, 1, 0] } },
+            lifeRequested: { $sum: { $cond: [{ $eq: ["$lifeRequest.status", "requested"] }, 1, 0] } },
           },
         },
       ]),
     ]);
 
-    const countData = counts[0] || { all: 0, pending: 0, approved: 0, rejected: 0, life: 0 };
+    const countData = counts[0] || { all: 0, pending: 0, approved: 0, rejected: 0, life: 0, lifeRequested: 0 };
 
     return ok({
       items,
@@ -86,6 +89,7 @@ export async function GET(request) {
         approved: countData.approved,
         rejected: countData.rejected,
         life: countData.life,
+        lifeRequested: countData.lifeRequested,
       },
     });
   } catch (error) {

@@ -8,6 +8,7 @@ import { ok, fail } from "@/lib/api";
 import { sendMail } from "@/lib/mailer";
 import { approvedTemplate, rejectedTemplate } from "@/lib/emailTemplates";
 import { z } from "zod";
+import { logActivity } from "@/lib/activity";
 
 const bulkSchema = z.object({
   ids: z.array(z.string()).min(1).max(100),
@@ -62,6 +63,15 @@ export async function POST(request) {
             } catch (emailError) {
               console.error("[admin/alumni bulk approve] Email error:", emailError);
             }
+
+            // Log activity
+            await logActivity({
+              action: "alumni_bulk_approve",
+              entityType: "user",
+              entityId: user._id.toString(),
+              summary: `Bulk approved alumni registration for ${user.name}`,
+              meta: { emailSent },
+            });
           }
         } else if (action === "reject") {
           if (user.status !== "rejected") {
@@ -82,6 +92,15 @@ export async function POST(request) {
             } catch (emailError) {
               console.error("[admin/alumni bulk reject] Email error:", emailError);
             }
+
+            // Log activity
+            await logActivity({
+              action: "alumni_bulk_reject",
+              entityType: "user",
+              entityId: user._id.toString(),
+              summary: `Bulk rejected alumni registration for ${user.name}`,
+              meta: { reason, emailSent },
+            });
           }
         }
 

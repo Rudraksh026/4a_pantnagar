@@ -9,6 +9,7 @@ import { z } from "zod";
 import { revalidateContent } from "@/lib/content";
 import { validateYouTubeUrl } from "@/lib/youtube";
 import { generateVideoSlug } from "@/lib/slug";
+import { logActivity } from "@/lib/activity";
 
 const videoSchema = z.object({
   title: z.string().min(1).max(200),
@@ -93,6 +94,16 @@ export async function POST(request) {
 
     const video = await Video.create(videoData);
     revalidateContent("videos");
+
+    // Log activity
+    await logActivity({
+      action: "video_create",
+      entityType: "video",
+      entityId: video._id.toString(),
+      summary: `Created video: ${video.title}`,
+      meta: { slug: video.slug, isPublished: video.isPublished, youtubeId: video.youtubeId },
+    });
+
     return ok({ video }, 201);
   } catch (error) {
     if (error.name === "ZodError") {

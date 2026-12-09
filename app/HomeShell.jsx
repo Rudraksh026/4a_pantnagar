@@ -13,7 +13,14 @@ import LeadershipSection from "./components/sections/LeadershipSection";
 import ResourcesSection from "./components/sections/ResourcesSection";
 import UniversitySection from "./components/sections/UniversitySection";
 
-export default function HomeShell({ banners = [], nav = [], settings = {} }) {
+export default function HomeShell({
+  banners = [],
+  nav = [],
+  settings = {},
+  leaders = [],
+  resources = [],
+  featuredAlumni = [],
+}) {
   const registrationDialog = useRef(null);
   const loginDialog = useRef(null);
 
@@ -44,13 +51,13 @@ export default function HomeShell({ banners = [], nav = [], settings = {} }) {
       />
       <HeroCarousel banners={banners} />
       <main id="main">
-        <HeroSection onRegister={openRegistration} />
+        <HeroSection onRegister={openRegistration} settings={settings} />
         <EventsSection onRegister={openRegistration} />
-        <LeadershipSection />
-        <UniversitySection />
-        <ResourcesSection />
+        <LeadershipSection leaders={leaders} />
+        <UniversitySection university={settings.university} />
+        <ResourcesSection resources={resources} />
         <GallerySection />
-        <AlumniSection />
+        <AlumniSection featuredAlumni={featuredAlumni} />
       </main>
       <Footer settings={settings} />
       <AuthDialog ref={registrationDialog} type="reg" />

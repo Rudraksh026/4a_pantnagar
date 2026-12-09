@@ -3,7 +3,7 @@
 import { useEffect, useState, useRef } from "react";
 import { PageHeader, Card, PillButton } from "../../components/dashboard/Card";
 import { mediaUrl, getInitials } from "@/lib/media";
-import { ChevronLeft, Camera } from "lucide-react";
+import { ChevronLeft, Camera, Users, Mail, Phone, Eye, EyeOff } from "lucide-react";
 import "../../components/dashboard/shell.css";
 
 const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
@@ -28,6 +28,8 @@ export default function ProfilePage() {
       country: "",
       linkedin: "",
       bio: "",
+      showInDirectory: true,
+      showContact: false,
     },
   });
   const [errors, setErrors] = useState({});
@@ -56,6 +58,8 @@ export default function ProfilePage() {
               country: "",
               linkedin: "",
               bio: "",
+              showInDirectory: true,
+              showContact: false,
             },
           });
           if (data.user.profile?.photoKey) {
@@ -616,6 +620,48 @@ export default function ProfilePage() {
               />
               {errors["profile.bio"] && <span className="field-error" style={{ fontSize: "12px", color: "var(--shell-danger)", minHeight: "16px" }}>{errors["profile.bio"]}</span>}
             </div>
+          </div>
+        </Card>
+
+        {/* Privacy Settings Card */}
+        <Card style={{ marginTop: "24px" }}>
+          <div className="shell-card-header">
+            <h2 className="shell-card-title">Privacy Settings</h2>
+          </div>
+          <div className="shell-card-body">
+            <div className="form-row" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: "16px" }}>
+              <div className="form-group" style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+                <label className="privacy-toggle" style={{ display: "flex", alignItems: "center", gap: "12px", cursor: "pointer", fontSize: "14px", color: "var(--shell-ink)" }}>
+                  <input
+                    type="checkbox"
+                    checked={formData.profile.showInDirectory}
+                    onChange={(e) => handleChange("profile.showInDirectory", e.target.checked)}
+                    style={{ width: "20px", height: "20px", accentColor: "var(--shell-primary)" }}
+                  />
+                  <div>
+                    <div style={{ fontWeight: "500" }}>Show in Members Directory</div>
+                    <div style={{ fontSize: "12px", color: "var(--shell-muted)" }}>Allow other approved alumni to find you in the directory</div>
+                  </div>
+                </label>
+              </div>
+              <div className="form-group" style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+                <label className="privacy-toggle" style={{ display: "flex", alignItems: "center", gap: "12px", cursor: "pointer", fontSize: "14px", color: "var(--shell-ink)" }}>
+                  <input
+                    type="checkbox"
+                    checked={formData.profile.showContact}
+                    onChange={(e) => handleChange("profile.showContact", e.target.checked)}
+                    style={{ width: "20px", height: "20px", accentColor: "var(--shell-primary)" }}
+                  />
+                  <div>
+                    <div style={{ fontWeight: "500" }}>Show Contact Information</div>
+                    <div style={{ fontSize: "12px", color: "var(--shell-muted)" }}>Display email and phone to alumni who can view your profile</div>
+                  </div>
+                </label>
+              </div>
+            </div>
+            <p className="field-hint" style={{ marginTop: "8px", maxWidth: "500px" }}>
+              These settings control your visibility in the Members Directory. Your name, batch, branch, company, and designation are shown when "Show in Members Directory" is enabled. Email and phone are only shown when both options are enabled.
+            </p>
           </div>
         </Card>
 

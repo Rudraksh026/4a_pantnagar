@@ -1,14 +1,17 @@
-import { Metadata } from "next";
+import { getSettings } from "@/lib/content.js";
 
-export default function robots() {
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://4apantnagar.org";
+const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://4apantnagar.org";
+
+export default async function robots() {
+  const settings = await getSettings();
 
   return {
     rules: {
       userAgent: "*",
       allow: "/",
-      disallow: ["/admin/", "/dashboard/", "/api/", "/_next/", "/static/"],
+      disallow: ["/admin/", "/api/", "/dashboard/", "/register", "/login"],
     },
-    sitemap: `${baseUrl}/sitemap.xml`,
+    sitemap: `${BASE_URL}/sitemap.xml`,
+    host: BASE_URL,
   };
 }

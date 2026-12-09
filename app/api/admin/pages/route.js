@@ -4,6 +4,7 @@ import { getSession } from "@/lib/auth.js";
 import { z } from "zod";
 import { revalidateContent } from "@/lib/content.js";
 import sanitizeHtml from "sanitize-html";
+import { logActivity } from "@/lib/activity.js";
 
 const pageSchema = z.object({
   title: z.string().min(1, "Title is required").max(200),
@@ -83,6 +84,15 @@ export async function POST(request) {
     });
 
     await revalidateContent("pages");
+
+    // Log activity
+    await logActivity({
+      action: "page_create",
+      entityType: "page",
+      entityId: page._id.toString(),
+      summary: `Created page: ${page.title}`,
+      meta: { slug: page.slug, isPublished: page.isPublished },
+    });
 
     return Response.json(page, { status: 201 });
   } catch (error) {

@@ -8,6 +8,7 @@ import { ok, fail } from "@/lib/api";
 import { sendMail } from "@/lib/mailer";
 import { lifeMemberGrantedTemplate } from "@/lib/emailTemplates";
 import { z } from "zod";
+import { logActivity } from "@/lib/activity";
 
 const membershipSchema = z.object({
   membershipType: z.enum(["general", "life"]),
@@ -50,6 +51,15 @@ export async function POST(request, { params }) {
       user.membershipType = "life";
       user.lifeMemberId = validated.lifeMemberId.trim();
       user.lifeMemberSince = new Date();
+
+      // Also set lifeRequest status to approved if there was a pending request
+      if (user.lifeRequest?.status === "requested") {
+        user.lifeRequest = {
+          ...user.lifeRequest.toObject(),
+          status: "approved",
+          decidedAt: new Date(),
+        };
+      }
     } else {
       user.membershipType = "general";
       user.lifeMemberId = undefined;
@@ -72,6 +82,15 @@ export async function POST(request, { params }) {
         console.error("[admin/alumni membership] Email error:", emailError);
       }
     }
+
+    // Log activity
+    await logActivity({
+      action: "membership_change",
+      entityType: "user",
+      entityId: user._id.toString(),
+      summary: `Changed membership to ${validated.membershipType} for ${user.name}`,
+      meta: { membershipType: validated.membershipType, lifeMemberId: validated.lifeMemberId, emailSent },
+    });
 
     const updatedUser = await User.findById(id).select("-passwordHash").lean();
     return ok({ user: updatedUser, emailSent });

@@ -8,6 +8,7 @@ import { ok, fail } from "@/lib/api";
 import { sendMail } from "@/lib/mailer";
 import { rejectedTemplate } from "@/lib/emailTemplates";
 import { z } from "zod";
+import { logActivity } from "@/lib/activity";
 
 const rejectSchema = z.object({
   reason: z.string().optional(),
@@ -52,6 +53,15 @@ export async function POST(request, { params }) {
     } catch (emailError) {
       console.error("[admin/alumni reject] Email error:", emailError);
     }
+
+    // Log activity
+    await logActivity({
+      action: "alumni_reject",
+      entityType: "user",
+      entityId: user._id.toString(),
+      summary: `Rejected alumni registration for ${user.name}`,
+      meta: { reason: validated.reason, emailSent },
+    });
 
     const updatedUser = await User.findById(id).select("-passwordHash").lean();
     return ok({ user: updatedUser, emailSent });

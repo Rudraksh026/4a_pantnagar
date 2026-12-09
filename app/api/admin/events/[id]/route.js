@@ -10,6 +10,7 @@ import { z } from "zod";
 import { revalidateContent } from "@/lib/content";
 import { deleteObject } from "@/lib/r2";
 import sanitizeHtml from "sanitize-html";
+import { logActivity } from "@/lib/activity";
 
 const updateEventSchema = z.object({
   title: z.string().min(1).max(200).optional(),
@@ -135,6 +136,16 @@ export async function PATCH(request, { params }) {
 
     revalidateContent("events");
     revalidateContent("home");
+
+    // Log activity
+    await logActivity({
+      action: "event_update",
+      entityType: "event",
+      entityId: event._id.toString(),
+      summary: `Updated event: ${event.title}`,
+      meta: { slug: event.slug, isPublished: event.isPublished },
+    });
+
     return ok({ event });
   } catch (error) {
     if (error.name === "ZodError") {
@@ -179,6 +190,16 @@ export async function DELETE(request, { params }) {
     revalidateContent("events");
     revalidateContent("gallery");
     revalidateContent("home");
+
+    // Log activity
+    await logActivity({
+      action: "event_delete",
+      entityType: "event",
+      entityId: id,
+      summary: `Deleted event: ${event.title}`,
+      meta: { slug: event.slug },
+    });
+
     return ok({ message: "Event deleted successfully" });
   } catch (error) {
     console.error("[admin/events/[id] DELETE] Error:", error);

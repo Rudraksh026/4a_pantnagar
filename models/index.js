@@ -7,3 +7,7 @@ export { Event } from "./Event.js";
 export { Album } from "./Album.js";
 export { Video } from "./Video.js";
 export { Settings } from "./Settings.js";
+export { ActivityLog } from "./ActivityLog.js";
+export { Leader } from "./Leader.js";
+export { Resource } from "./Resource.js";
+export { FeaturedAlumni } from "./FeaturedAlumni.js";

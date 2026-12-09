@@ -9,6 +9,7 @@ import { z } from "zod";
 import { revalidateContent } from "@/lib/content";
 import { validateYouTubeUrl } from "@/lib/youtube";
 import { generateVideoSlug } from "@/lib/slug";
+import { logActivity } from "@/lib/activity";
 
 const updateVideoSchema = z.object({
   title: z.string().min(1).max(200).optional(),
@@ -69,6 +70,16 @@ export async function PATCH(request, { params }) {
     }
 
     revalidateContent("videos");
+
+    // Log activity
+    await logActivity({
+      action: "video_update",
+      entityType: "video",
+      entityId: video._id.toString(),
+      summary: `Updated video: ${video.title}`,
+      meta: { slug: video.slug, isPublished: video.isPublished, youtubeId: video.youtubeId },
+    });
+
     return ok({ video });
   } catch (error) {
     if (error.name === "ZodError") {
@@ -94,6 +105,16 @@ export async function DELETE(request, { params }) {
     }
 
     revalidateContent("videos");
+
+    // Log activity
+    await logActivity({
+      action: "video_delete",
+      entityType: "video",
+      entityId: id,
+      summary: `Deleted video: ${video.title}`,
+      meta: { slug: video.slug },
+    });
+
     return ok({ message: "Video deleted successfully" });
   } catch (error) {
     console.error("[admin/videos/[id] DELETE] Error:", error);

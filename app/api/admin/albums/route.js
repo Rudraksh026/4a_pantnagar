@@ -7,6 +7,7 @@ import { requireSession } from "@/lib/api";
 import { ok, fail } from "@/lib/api";
 import { z } from "zod";
 import { revalidateContent } from "@/lib/content";
+import { logActivity } from "@/lib/activity";
 
 const albumSchema = z.object({
   title: z.string().min(1).max(200),
@@ -86,6 +87,16 @@ export async function POST(request) {
 
     const album = await Album.create(albumData);
     revalidateContent("gallery");
+
+    // Log activity
+    await logActivity({
+      action: "album_create",
+      entityType: "album",
+      entityId: album._id.toString(),
+      summary: `Created album: ${album.title}`,
+      meta: { slug: album.slug, isPublished: album.isPublished, eventId: album.eventId },
+    });
+
     return ok({ album }, 201);
   } catch (error) {
     if (error.name === "ZodError") {

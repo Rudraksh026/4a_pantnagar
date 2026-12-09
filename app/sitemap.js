@@ -1,45 +1,15 @@
-import { getNewsList, getEventsList, getAlbums, getVideos, getAllPages } from "@/lib/content.js";
-import { Metadata } from "next";
+import { getSettings } from "@/lib/content.js";
+import { getNewsList } from "@/lib/content.js";
+import { getEventsList } from "@/lib/content.js";
+import { getAlbums } from "@/lib/content.js";
+import { getVideos } from "@/lib/content.js";
+import { getAllPages } from "@/lib/content.js";
+
+const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://4apantnagar.org";
 
 export default async function sitemap() {
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://4apantnagar.org";
-
-  // Static pages
-  const staticPages = [
-    {
-      url: baseUrl,
-      lastModified: new Date(),
-      changeFrequency: "daily",
-      priority: 1,
-    },
-    {
-      url: `${baseUrl}/news`,
-      lastModified: new Date(),
-      changeFrequency: "daily",
-      priority: 0.8,
-    },
-    {
-      url: `${baseUrl}/events`,
-      lastModified: new Date(),
-      changeFrequency: "daily",
-      priority: 0.8,
-    },
-    {
-      url: `${baseUrl}/gallery`,
-      lastModified: new Date(),
-      changeFrequency: "weekly",
-      priority: 0.7,
-    },
-    {
-      url: `${baseUrl}/videos`,
-      lastModified: new Date(),
-      changeFrequency: "weekly",
-      priority: 0.7,
-    },
-  ];
-
-  // Dynamic pages from CMS
-  const [newsData, eventsData, albumsData, videosData, pagesData] = await Promise.all([
+  const [settings, newsResult, eventsResult, albumsResult, videosResult, pagesResult] = await Promise.all([
+    getSettings(),
     getNewsList({ limit: 1000 }),
     getEventsList({ limit: 1000 }),
     getAlbums({ limit: 1000 }),
@@ -47,40 +17,59 @@ export default async function sitemap() {
     getAllPages(),
   ]);
 
-  const newsUrls = (newsData.news || []).map((item) => ({
-    url: `${baseUrl}/news/${item.slug}`,
-    lastModified: new Date(item.publishedAt || item.updatedAt || item.createdAt),
+  const staticRoutes = [
+    "",
+    "/about",
+    "/events",
+    "/news",
+    "/gallery",
+    "/resources",
+    "/alumni",
+    "/contact",
+    "/register",
+    "/login",
+    "/dashboard",
+  ].map((route) => ({
+    url: `${BASE_URL}${route}`,
+    lastModified: new Date(),
     changeFrequency: "weekly",
+    priority: route === "" ? 1 : 0.8,
+  }));
+
+  const newsUrls = newsResult.news.map((article) => ({
+    url: `${BASE_URL}/news/${article.slug}`,
+    lastModified: new Date(article.updatedAt || article.publishedAt || article.createdAt),
+    changeFrequency: "monthly",
+    priority: 0.7,
+  }));
+
+  const eventUrls = eventsResult.events.map((event) => ({
+    url: `${BASE_URL}/events/${event.slug}`,
+    lastModified: new Date(event.updatedAt || event.createdAt),
+    changeFrequency: "monthly",
+    priority: 0.7,
+  }));
+
+  const albumUrls = albumsResult.albums.map((album) => ({
+    url: `${BASE_URL}/gallery/${album.slug}`,
+    lastModified: new Date(album.updatedAt || album.createdAt),
+    changeFrequency: "monthly",
     priority: 0.6,
   }));
 
-  const eventUrls = (eventsData.events || []).map((item) => ({
-    url: `${baseUrl}/events/${item.slug}`,
-    lastModified: new Date(item.updatedAt || item.createdAt),
-    changeFrequency: "weekly",
+  const videoUrls = videosResult.videos.map((video) => ({
+    url: `${BASE_URL}/videos/${video.slug}`,
+    lastModified: new Date(video.updatedAt || video.createdAt),
+    changeFrequency: "monthly",
     priority: 0.6,
   }));
 
-  const albumUrls = (albumsData.albums || []).map((item) => ({
-    url: `${baseUrl}/gallery/${item.slug}`,
-    lastModified: new Date(item.updatedAt || item.createdAt),
+  const pageUrls = pagesResult.map((page) => ({
+    url: `${BASE_URL}${page.slug === "home" ? "" : `/${page.slug}`}`,
+    lastModified: new Date(page.updatedAt || page.createdAt),
     changeFrequency: "monthly",
     priority: 0.5,
   }));
 
-  const videoUrls = (videosData.videos || []).map((item) => ({
-    url: `${baseUrl}/videos/${item.slug}`,
-    lastModified: new Date(item.updatedAt || item.createdAt),
-    changeFrequency: "monthly",
-    priority: 0.5,
-  }));
-
-  const pageUrls = (pagesData || []).map((item) => ({
-    url: `${baseUrl}/${item.slug}`,
-    lastModified: new Date(item.updatedAt || item.createdAt),
-    changeFrequency: "monthly",
-    priority: 0.5,
-  }));
-
-  return [...staticPages, ...newsUrls, ...eventUrls, ...albumUrls, ...videoUrls, ...pageUrls];
+  return [...staticRoutes, ...newsUrls, ...eventUrls, ...albumUrls, ...videoUrls, ...pageUrls];
 }

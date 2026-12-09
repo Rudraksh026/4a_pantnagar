@@ -7,6 +7,7 @@ import { requireSession } from "@/lib/api";
 import { ok, fail } from "@/lib/api";
 import { sendMail } from "@/lib/mailer";
 import { approvedTemplate } from "@/lib/emailTemplates";
+import { logActivity } from "@/lib/activity";
 
 export async function POST(request, { params }) {
   const { session, response } = await requireSession("admin");
@@ -45,6 +46,15 @@ export async function POST(request, { params }) {
     } catch (emailError) {
       console.error("[admin/alumni approve] Email error:", emailError);
     }
+
+    // Log activity
+    await logActivity({
+      action: "alumni_approve",
+      entityType: "user",
+      entityId: user._id.toString(),
+      summary: `Approved alumni registration for ${user.name}`,
+      meta: { emailSent },
+    });
 
     const updatedUser = await User.findById(id).select("-passwordHash").lean();
     return ok({ user: updatedUser, emailSent });

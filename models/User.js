@@ -1,5 +1,17 @@
 import mongoose from "mongoose";
 
+const lifeRequestSchema = new mongoose.Schema(
+  {
+    status: { type: String, enum: ["none", "requested", "approved", "rejected"], default: "none" },
+    requestedAt: { type: Date },
+    reference: { type: String, maxlength: 100, trim: true },
+    note: { type: String, maxlength: 300, trim: true },
+    decidedAt: { type: Date },
+    rejectionReason: { type: String, trim: true },
+  },
+  { _id: false }
+);
+
 const profileSchema = new mongoose.Schema(
   {
     photoKey: String,
@@ -9,6 +21,8 @@ const profileSchema = new mongoose.Schema(
     country: String,
     linkedin: String,
     bio: String,
+    showInDirectory: { type: Boolean, default: true },
+    showContact: { type: Boolean, default: false },
   },
   { _id: false }
 );
@@ -29,6 +43,7 @@ const userSchema = new mongoose.Schema(
     course: { type: String, trim: true },
     branch: { type: String, trim: true },
     profile: { type: profileSchema, default: {} },
+    lifeRequest: { type: lifeRequestSchema, default: {} },
     approvedAt: { type: Date },
     approvedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
   },
@@ -38,5 +53,6 @@ const userSchema = new mongoose.Schema(
 userSchema.index({ status: 1 });
 userSchema.index({ membershipType: 1 });
 userSchema.index({ lifeMemberId: 1 }, { unique: true, sparse: true });
+userSchema.index({ "lifeRequest.status": 1 });
 
 export const User = mongoose.models.User || mongoose.model("User", userSchema);

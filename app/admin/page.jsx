@@ -13,9 +13,9 @@ const ADMIN_TILES = [
   { label: "Events", href: "/admin/events", icon: <Calendar width="24" height="24" strokeWidth={2} />, iconColor: "gray", disabled: false },
   { label: "Gallery", href: "/admin/gallery", icon: <GalleryVertical width="24" height="24" strokeWidth={2} />, iconColor: "gray", disabled: false },
   { label: "Videos", href: "/admin/videos", icon: <Video width="24" height="24" strokeWidth={2} />, iconColor: "gray", disabled: false },
-  { label: "Statistics", href: "/admin/statistics", icon: <BarChart2 width="24" height="24" strokeWidth={2} />, iconColor: "gray", disabled: true, soon: true },
-  { label: "Activities Log", href: "/admin/activity", icon: <Activity width="24" height="24" strokeWidth={2} />, iconColor: "gray", disabled: true, soon: true },
-  { label: "Members Export", href: "/admin/export", icon: <Download width="24" height="24" strokeWidth={2} />, iconColor: "gray", disabled: true, soon: true },
+  { label: "Statistics", href: "/admin/statistics", icon: <BarChart2 width="24" height="24" strokeWidth={2} />, iconColor: "blue", disabled: false },
+  { label: "Activities Log", href: "/admin/activity", icon: <Activity width="24" height="24" strokeWidth={2} />, iconColor: "purple", disabled: false },
+  { label: "Members Export", href: "/admin/alumni/export", icon: <Download width="24" height="24" strokeWidth={2} />, iconColor: "green", disabled: false },
 ];
 
 export default async function AdminDashboard() {
@@ -60,17 +60,31 @@ export default async function AdminDashboard() {
             <span style={{ color: "var(--shell-muted)", fontSize: "13px" }}>No pending approvals</span>
           </div>
         )}
-        {/* Extension point: Life-member requests will appear here in Phase 7 */}
-        {/* <div className="shell-pending-row" style={{ borderLeftColor: "var(--shell-warning)" }}>
-          <div className="shell-pending-icon" style={{ background: "rgba(245, 158, 11, 0.12)", color: "var(--shell-warning)" }}>
-            <Award width="20" height="20" strokeWidth={2} />
+
+        {/* Life Member Requests */}
+        {stats.lifeRequestsPending > 0 ? (
+          <div className="shell-pending-row" style={{ borderLeftColor: "var(--shell-warning)" }}>
+            <div className="shell-pending-icon" style={{ background: "rgba(245, 158, 11, 0.12)", color: "var(--shell-warning)" }}>
+              <Award width="20" height="20" strokeWidth={2} />
+            </div>
+            <div className="shell-pending-content">
+              <div className="shell-pending-label">Life Member Requests</div>
+              <div className="shell-pending-count">{stats.lifeRequestsPending}</div>
+            </div>
+            <a href="/admin/alumni?lifeRequest=requested" className="shell-pending-link">Review</a>
           </div>
-          <div className="shell-pending-content">
-            <div className="shell-pending-label">Life Member Requests</div>
-            <div className="shell-pending-count">0</div>
+        ) : (
+          <div className="shell-pending-row empty" style={{ borderLeftColor: "var(--shell-warning)" }}>
+            <div className="shell-pending-icon" style={{ background: "rgba(245, 158, 11, 0.12)", color: "var(--shell-warning)" }}>
+              <Award width="20" height="20" strokeWidth={2} />
+            </div>
+            <div className="shell-pending-content">
+              <div className="shell-pending-label">Life Member Requests</div>
+              <div className="shell-pending-count" style={{ color: "var(--shell-warning)" }}>0</div>
+            </div>
+            <span style={{ color: "var(--shell-muted)", fontSize: "13px" }}>No pending requests</span>
           </div>
-          <a href="/admin/alumni?membershipType=life" className="shell-pending-link">Review</a>
-        </div> */}
+        )}
       </Card>
 
       {/* Members Stats Card */}

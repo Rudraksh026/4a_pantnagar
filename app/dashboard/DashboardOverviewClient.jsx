@@ -5,7 +5,7 @@ import Link from "next/link";
 import Photo from "../components/shared/Photo";
 import { PageHeader, Card, Tile, PillButton } from "../components/dashboard/Card";
 import { mediaUrl, getInitials } from "../../lib/media";
-import { Users, Newspaper, Calendar, GalleryVertical, Video, ExternalLink, User, Lock } from "lucide-react";
+import { Users, Newspaper, Calendar, GalleryVertical, Video, ExternalLink, User, Lock, Award, CreditCard } from "lucide-react";
 import "../components/dashboard/shell.css";
 
 export default function DashboardOverviewClient({ latestNews, upcomingEvents }) {
@@ -295,6 +295,14 @@ export default function DashboardOverviewClient({ latestNews, upcomingEvents }) 
                   </div>
                   <span className="shell-tile-label">View Public Site</span>
                 </Link>
+                {user?.status === "approved" && user?.membershipType === "general" && (
+                  <Link href="/dashboard/life-membership" className="shell-tile">
+                    <div className="shell-tile-icon orange">
+                      <Award width="24" height="24" strokeWidth={2} />
+                    </div>
+                    <span className="shell-tile-label">Apply for Life Membership</span>
+                  </Link>
+                )}
               </div>
             </div>
           </Card>
@@ -330,13 +338,12 @@ export default function DashboardOverviewClient({ latestNews, upcomingEvents }) 
                   </div>
                   <span className="shell-tile-label">Videos</span>
                 </Link>
-                <Tile
-                  icon={<Users width="24" height="24" strokeWidth={2} />}
-                  iconColor="blue"
-                  label="Members Directory"
-                  disabled={true}
-                  soon={true}
-                />
+                <Link href="/dashboard/members" className="shell-tile">
+                  <div className="shell-tile-icon blue">
+                    <Users width="24" height="24" strokeWidth={2} />
+                  </div>
+                  <span className="shell-tile-label">Members Directory</span>
+                </Link>
               </div>
             </div>
           </Card>

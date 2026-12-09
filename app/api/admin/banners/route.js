@@ -4,6 +4,7 @@ import { getSession } from "@/lib/auth.js";
 import { z } from "zod";
 import { revalidateContent } from "@/lib/content.js";
 import { mediaUrl } from "@/lib/media.js";
+import { logActivity } from "@/lib/activity.js";
 
 const bannerSchema = z.object({
   imageKey: z.string().min(1, "Image is required"),
@@ -58,6 +59,15 @@ export async function POST(request) {
     const banner = await Banner.create(parsed.data);
 
     await revalidateContent("banners");
+
+    // Log activity
+    await logActivity({
+      action: "banner_create",
+      entityType: "banner",
+      entityId: banner._id.toString(),
+      summary: `Created banner`,
+      meta: { title: banner.title, order: banner.order, isActive: banner.isActive },
+    });
 
     return Response.json({ ...banner.toObject(), imageUrl: mediaUrl(banner.imageKey) }, { status: 201 });
   } catch (error) {

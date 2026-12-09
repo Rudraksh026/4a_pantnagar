@@ -9,7 +9,7 @@ import "../components/dashboard/shell.css";
 
 const ICON_NAV_ITEMS = [
   { href: "/dashboard", label: "Dashboard", icon: <LayoutDashboard width="22" height="22" strokeWidth={2} />, disabled: false },
-  { href: "/dashboard/members", label: "Members", icon: <Users width="22" height="22" strokeWidth={2} />, disabled: true },
+  { href: "/dashboard/members", label: "Members", icon: <Users width="22" height="22" strokeWidth={2} />, disabled: false },
   { href: "/dashboard/news", label: "Newsroom", icon: <Newspaper width="22" height="22" strokeWidth={2} />, disabled: false },
   { href: "/dashboard/events", label: "Events", icon: <Calendar width="22" height="22" strokeWidth={2} />, disabled: false },
   { href: "/dashboard/gallery", label: "Gallery", icon: <GalleryVertical width="22" height="22" strokeWidth={2} />, disabled: false },
@@ -37,8 +37,10 @@ export default async function DashboardLayout({ children }) {
 
   const settings = await getSettings();
 
+  // Convert Mongoose ObjectId to string for client component serialization
   const userWithAvatar = {
     ...user,
+    _id: user._id.toString(),
     name: user.name,
     photoUrl: user.profile?.photoKey ? `/api/upload/${user.profile.photoKey}` : null,
   };
